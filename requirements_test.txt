@@ -1,0 +1,7 @@
+# Test dependencies, installed into the project-local .venv (Python 3.13):
+#   python3.13 -m venv .venv && .venv/bin/pip install -r requirements_test.txt
+pytest-homeassistant-custom-component==0.13.316
+# Requirements of Home Assistant's thread integration (the pairing-link step reads its dataset).
+python-otbr-api==2.8.0
+pyroute2==0.7.5
+ruff
