@@ -1,4 +1,4 @@
-"""The optional "Add a device over Bluetooth" step: it only builds a link."""
+"""The optional "Connect Instant 5G to my Thread network" step: it only builds a link."""
 
 from __future__ import annotations
 

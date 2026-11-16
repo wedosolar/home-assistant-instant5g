@@ -7,7 +7,7 @@
         "description": "Devices on your Thread network are found automatically. Use this only if yours was not found.",
         "menu_options": {
           "manual": "Add a device by name or address",
-          "pair": "Add a device over Bluetooth (not on Thread yet)"
+          "pair": "Connect Instant 5G to my Thread network"
         }
       },
       "manual": {
@@ -25,7 +25,7 @@
         "description": "Add the Instant 5G device {name}?"
       },
       "pair": {
-        "title": "Add a device over Bluetooth",
+        "title": "Connect Instant 5G to my Thread network",
         "description": "Home Assistant makes a link that gives the device your Thread network. You open it on a phone or computer with Bluetooth, next to the device.",
         "data": {
           "pairing_page": "Pairing page address"

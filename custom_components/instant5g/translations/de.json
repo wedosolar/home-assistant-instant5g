@@ -7,7 +7,7 @@
         "description": "Geräte in deinem Thread-Netz werden automatisch gefunden. Nutze dies nur, wenn deins nicht gefunden wurde.",
         "menu_options": {
           "manual": "Gerät per Name oder Adresse hinzufügen",
-          "pair": "Gerät über Bluetooth hinzufügen (noch nicht im Thread-Netz)"
+          "pair": "Instant 5G mit meinem Thread-Netzwerk verbinden"
         }
       },
       "manual": {
@@ -25,7 +25,7 @@
         "description": "Das Instant-5G-Gerät {name} hinzufügen?"
       },
       "pair": {
-        "title": "Gerät über Bluetooth hinzufügen",
+        "title": "Instant 5G mit meinem Thread-Netzwerk verbinden",
         "description": "Home Assistant erstellt einen Link, der dem Gerät dein Thread-Netz übergibt. Du öffnest ihn auf einem Handy oder Computer mit Bluetooth in der Nähe des Geräts.",
         "data": {
           "pairing_page": "Adresse der Kopplungsseite"

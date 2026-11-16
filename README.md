@@ -99,8 +99,8 @@ wear, so shorter is not better.
 ### A device that is not on Thread yet (Bluetooth)
 
 Home Assistant itself usually has no Bluetooth, so it cannot set up the device directly. It
-can make a **pairing link** instead: **Add integration** > *WeDoSolar Instant 5G* > *Add a
-device over Bluetooth*.
+can make a **pairing link** instead: **Add integration** > *WeDoSolar Instant 5G* > *Connect
+Instant 5G to my Thread network*.
 
 - Enter the **address of the pairing page** (the Instant 5G web page that talks to the device
   over Bluetooth). There is no default: enter the address you were given. Home Assistant
