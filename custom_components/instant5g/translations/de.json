@@ -1,0 +1,113 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "WeDoSolar Instant 5G",
+        "description": "Geräte in deinem Thread-Netz werden automatisch gefunden. Nutze dies nur, wenn deins nicht gefunden wurde.",
+        "menu_options": {
+          "manual": "Gerät per Name oder Adresse hinzufügen",
+          "pair": "Gerät über Bluetooth hinzufügen (noch nicht im Thread-Netz)"
+        }
+      },
+      "manual": {
+        "title": "Gerät hinzufügen",
+        "description": "Gib den Gerätenamen (wds-…) oder seine IPv6-Adresse ein. Das Gerät muss an sein: Nachts schaltet es sich aus.",
+        "data": {
+          "host": "Name oder IPv6-Adresse"
+        },
+        "data_description": {
+          "host": "Zum Beispiel wds-1a2b3c4d"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "{name} hinzufügen?",
+        "description": "Das Instant-5G-Gerät {name} hinzufügen?"
+      },
+      "pair": {
+        "title": "Gerät über Bluetooth hinzufügen",
+        "description": "Home Assistant erstellt einen Link, der dem Gerät dein Thread-Netz übergibt. Du öffnest ihn auf einem Handy oder Computer mit Bluetooth in der Nähe des Geräts.",
+        "data": {
+          "pairing_page": "Adresse der Kopplungsseite"
+        },
+        "data_description": {
+          "pairing_page": "Die Webadresse der Instant-5G-Kopplungsseite, beginnend mit https://"
+        }
+      },
+      "pair_link": {
+        "title": "Kopplungslink öffnen",
+        "description": "Öffne diesen Link in Chrome auf einem Handy oder Computer mit Bluetooth in der Nähe des Geräts und folge den Schritten:\n\n[Kopplungsseite öffnen]({link})\n\nDer Link enthält den Schlüssel deines Thread-Netzes. Gib ihn nicht weiter."
+      }
+    },
+    "error": {
+      "cannot_connect": "Das Gerät antwortet nicht. Nachts ist es ausgeschaltet: Versuche es bei Tageslicht erneut.",
+      "wrong_device": "Etwas hat geantwortet, aber es ist kein Instant-5G-Gerät.",
+      "invalid_host": "Gib einen Namen wie wds-1a2b3c4d oder eine IPv6-Adresse ein.",
+      "no_name": "Das Gerät hat noch keinen Namen im Thread-Netz. Versuche es in ein paar Minuten erneut.",
+      "invalid_pairing_page": "Gib die vollständige Adresse der Kopplungsseite ein, beginnend mit https://"
+    },
+    "abort": {
+      "already_configured": "Dieses Gerät ist bereits eingerichtet.",
+      "not_instant5g": "Das ist kein Instant-5G-Gerät.",
+      "cannot_connect": "Das Gerät antwortet nicht. Nachts ist es ausgeschaltet: Versuche es bei Tageslicht erneut.",
+      "no_thread_dataset": "Home Assistant kennt noch kein Thread-Netz. Richte zuerst einen Thread-Border-Router in Home Assistant ein (Einstellungen > Geräte & Dienste > Thread) und versuche es dann erneut.",
+      "pairing_link_done": "Das Gerät erscheint hier, sobald es dem Thread-Netz beigetreten ist."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Optionen",
+        "data": {
+          "scan_interval": "Abfrageintervall (Sekunden)"
+        },
+        "data_description": {
+          "scan_interval": "Wie oft Home Assistant das Gerät abfragt. Kürzer bedeutet mehr Funkverkehr für das Gerät. Mindestens 10."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "inverter_fault": {
+        "name": "Wechselrichterfehler"
+      }
+    },
+    "sensor": {
+      "input_1_power": { "name": "Eingang 1 Leistung" },
+      "input_2_power": { "name": "Eingang 2 Leistung" },
+      "total_power": { "name": "Gesamtleistung" },
+      "input_1_energy": { "name": "Eingang 1 Energie" },
+      "input_2_energy": { "name": "Eingang 2 Energie" },
+      "total_energy": { "name": "Gesamtenergie" },
+      "input_1_voltage": { "name": "Eingang 1 Spannung" },
+      "input_1_current": { "name": "Eingang 1 Strom" },
+      "input_2_voltage": { "name": "Eingang 2 Spannung" },
+      "input_2_current": { "name": "Eingang 2 Strom" },
+      "inverter_state": {
+        "name": "Wechselrichterzustand",
+        "state": {
+          "not_found": "Antwortet nicht",
+          "startup": "Startet",
+          "standby": "Bereitschaft",
+          "self_check": "Selbsttest",
+          "running": "In Betrieb",
+          "stopping": "Wird gestoppt",
+          "fault": "Fehler"
+        }
+      },
+      "thread_role": {
+        "name": "Thread-Rolle",
+        "state": {
+          "disabled": "Deaktiviert",
+          "detached": "Getrennt",
+          "child": "Child",
+          "router": "Router",
+          "leader": "Leader",
+          "unknown": "Unbekannt"
+        }
+      },
+      "data_age": { "name": "Datenalter" }
+    }
+  }
+}

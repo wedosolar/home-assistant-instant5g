@@ -1,0 +1,97 @@
+"""Static checks in the spirit of Home Assistant's hassfest (not available outside core)."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).parent.parent
+PKG = ROOT / "custom_components" / "instant5g"
+
+
+def _load(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _keys(data: dict, prefix: str = "") -> set[str]:
+    keys: set[str] = set()
+    for key, value in data.items():
+        path = f"{prefix}.{key}" if prefix else key
+        keys |= _keys(value, path) if isinstance(value, dict) else {path}
+    return keys
+
+
+def _placeholders(data: dict) -> dict[str, set[str]]:
+    return {key: set(re.findall(r"\{(\w+)\}", value)) for key, value in _flatten(data).items()}
+
+
+def _flatten(data: dict, prefix: str = "") -> dict[str, str]:
+    out: dict[str, str] = {}
+    for key, value in data.items():
+        path = f"{prefix}.{key}" if prefix else key
+        if isinstance(value, dict):
+            out.update(_flatten(value, path))
+        else:
+            out[path] = value
+    return out
+
+
+def test_en_translation_is_strings_json() -> None:
+    assert _load(PKG / "translations" / "en.json") == _load(PKG / "strings.json")
+
+
+def test_de_has_the_same_keys_and_placeholders() -> None:
+    en = _load(PKG / "strings.json")
+    de = _load(PKG / "translations" / "de.json")
+    assert _keys(de) == _keys(en)
+    assert _placeholders(de) == _placeholders(en)
+
+
+def test_every_entity_translation_key_has_a_name() -> None:
+    strings = _load(PKG / "strings.json")["entity"]
+    source = (PKG / "sensor.py").read_text() + (PKG / "binary_sensor.py").read_text()
+    pattern = r'(?:translation_key\s*=\s*|_(?:power|energy|electric)\(\s*)"(\w+)"'
+    used = set(re.findall(pattern, source))
+    defined = set(strings["sensor"]) | set(strings["binary_sensor"])
+    assert used == defined
+
+
+def test_manifest() -> None:
+    manifest = _load(PKG / "manifest.json")
+    assert manifest["domain"] == "instant5g"
+    assert manifest["name"] == "WeDoSolar Instant 5G"
+    assert manifest["iot_class"] == "local_polling"
+    assert manifest["integration_type"] == "device"
+    assert manifest["config_flow"] is True
+    assert manifest["version"] == "0.1.0"
+    assert manifest["codeowners"] == ["@wedosolar"]
+    assert manifest["documentation"] == "https://github.com/wedosolar/home-assistant-instant5g"
+    assert manifest["issue_tracker"].startswith(manifest["documentation"])
+    assert manifest["zeroconf"] == [{"type": "_mbap._tcp.local.", "name": "wds-*"}]
+    # hassfest: domain and name first, then sorted keys.
+    keys = list(manifest)
+    assert keys[:2] == ["domain", "name"]
+    assert keys[2:] == sorted(keys[2:])
+
+
+def test_hacs() -> None:
+    hacs = _load(ROOT / "hacs.json")
+    assert hacs["name"] == "WeDoSolar Instant 5G"
+
+
+def test_only_wedosolar_branding() -> None:
+    forbidden = re.compile(r"solar\s*matrix|solarmx", re.IGNORECASE)
+    files = [
+        p
+        for p in ROOT.rglob("*")
+        if p.is_file()
+        and not any(
+            part in {".git", ".venv", "__pycache__", ".pytest_cache", ".ruff_cache"}
+            for part in p.parts
+        )
+        and p.name != "test_static.py"
+    ]
+    for path in files:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        assert not forbidden.search(text), path

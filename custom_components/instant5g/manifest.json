@@ -1,0 +1,15 @@
+{
+  "domain": "instant5g",
+  "name": "WeDoSolar Instant 5G",
+  "after_dependencies": ["thread"],
+  "codeowners": ["@wedosolar"],
+  "config_flow": true,
+  "dependencies": ["zeroconf"],
+  "documentation": "https://github.com/wedosolar/home-assistant-instant5g",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/wedosolar/home-assistant-instant5g/issues",
+  "requirements": [],
+  "version": "0.1.0",
+  "zeroconf": [{ "type": "_mbap._tcp.local.", "name": "wds-*" }]
+}

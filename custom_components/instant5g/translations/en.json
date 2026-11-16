@@ -1,0 +1,113 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "WeDoSolar Instant 5G",
+        "description": "Devices on your Thread network are found automatically. Use this only if yours was not found.",
+        "menu_options": {
+          "manual": "Add a device by name or address",
+          "pair": "Add a device over Bluetooth (not on Thread yet)"
+        }
+      },
+      "manual": {
+        "title": "Add a device",
+        "description": "Enter the device name (wds-…) or its IPv6 address. The device must be on: it switches off at night.",
+        "data": {
+          "host": "Name or IPv6 address"
+        },
+        "data_description": {
+          "host": "For example wds-1a2b3c4d"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "Add {name}?",
+        "description": "Add the Instant 5G device {name}?"
+      },
+      "pair": {
+        "title": "Add a device over Bluetooth",
+        "description": "Home Assistant makes a link that gives the device your Thread network. You open it on a phone or computer with Bluetooth, next to the device.",
+        "data": {
+          "pairing_page": "Pairing page address"
+        },
+        "data_description": {
+          "pairing_page": "The web address of the Instant 5G pairing page, starting with https://"
+        }
+      },
+      "pair_link": {
+        "title": "Open the pairing link",
+        "description": "Open this link in Chrome on a phone or computer with Bluetooth, next to the device, and follow the steps:\n\n[Open the pairing page]({link})\n\nThe link contains your Thread network key. Do not share it."
+      }
+    },
+    "error": {
+      "cannot_connect": "The device does not answer. It switches off at night: try again in daylight.",
+      "wrong_device": "Something answered, but it is not an Instant 5G device.",
+      "invalid_host": "Enter a name like wds-1a2b3c4d or an IPv6 address.",
+      "no_name": "The device has no name on the Thread network yet. Try again in a few minutes.",
+      "invalid_pairing_page": "Enter the full address of the pairing page, starting with https://"
+    },
+    "abort": {
+      "already_configured": "This device is already set up.",
+      "not_instant5g": "This is not an Instant 5G device.",
+      "cannot_connect": "The device does not answer. It switches off at night: try again in daylight.",
+      "no_thread_dataset": "Home Assistant does not know a Thread network yet. Set up a Thread border router in Home Assistant first (Settings > Devices & services > Thread), then try again.",
+      "pairing_link_done": "The device will appear here when it has joined the Thread network."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "scan_interval": "Poll interval (seconds)"
+        },
+        "data_description": {
+          "scan_interval": "How often Home Assistant asks the device. Shorter means more radio traffic for the device. Minimum 10."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "inverter_fault": {
+        "name": "Inverter fault"
+      }
+    },
+    "sensor": {
+      "input_1_power": { "name": "Input 1 power" },
+      "input_2_power": { "name": "Input 2 power" },
+      "total_power": { "name": "Total power" },
+      "input_1_energy": { "name": "Input 1 energy" },
+      "input_2_energy": { "name": "Input 2 energy" },
+      "total_energy": { "name": "Total energy" },
+      "input_1_voltage": { "name": "Input 1 voltage" },
+      "input_1_current": { "name": "Input 1 current" },
+      "input_2_voltage": { "name": "Input 2 voltage" },
+      "input_2_current": { "name": "Input 2 current" },
+      "inverter_state": {
+        "name": "Inverter state",
+        "state": {
+          "not_found": "Not answering",
+          "startup": "Starting",
+          "standby": "Standby",
+          "self_check": "Self-check",
+          "running": "Running",
+          "stopping": "Stopping",
+          "fault": "Fault"
+        }
+      },
+      "thread_role": {
+        "name": "Thread role",
+        "state": {
+          "disabled": "Disabled",
+          "detached": "Detached",
+          "child": "Child",
+          "router": "Router",
+          "leader": "Leader",
+          "unknown": "Unknown"
+        }
+      },
+      "data_age": { "name": "Data age" }
+    }
+  }
+}
