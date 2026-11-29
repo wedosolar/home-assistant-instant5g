@@ -1,191 +1,60 @@
 # WeDoSolar Instant 5G for Home Assistant
 
-Shows the production of a WeDoSolar **Instant 5G** micro-inverter in Home Assistant, locally
-over Thread. No cloud, no account.
+Shows the production of a WeDoSolar **Instant 5G** micro-inverter in Home Assistant,
+locally over Thread.
 
-**It only works with the latest device firmware.** Get it at
-[wedosolar.com](https://www.wedosolar.com/en/#update) and install it on the device first.
+## No warranty
 
-> **Unofficial, at your own risk.** WeDoSolar no longer exists. This integration is a
-> self-help project for owners of existing devices: no warranty, no support. It only
-> **reads** from the device; it never changes a setting and never switches anything.
+Unofficial, at your own risk. WeDoSolar no longer exists: no warranty, no support. This
+integration only **reads** from the device; it changes nothing on it.
+
+## BTHome works without this integration
+
+The Instant 5G also broadcasts its values over Bluetooth. Home Assistant's built-in
+**BTHome** integration reads them with a Bluetooth adapter or proxy near the device, no
+extra integration needed: see [wedosolar.com](https://www.wedosolar.com/en/#bthome).
+
+## Firmware
+
+This integration needs the **latest device firmware**. Get it at
+[wedosolar.com](https://www.wedosolar.com/en/#update); it is installed from that web page
+over Bluetooth.
+
+## Thread, not Matter
+
+This integration is only for devices connected over **Thread**. The Instant 5G is **not a
+Matter device** and does not appear in Matter controllers (Google Home, Apple Home). You
+need a Thread border router on your network. A device that is not on Thread yet is
+connected with the setup page (same link as above).
+
+## Install
+
+1. **Settings** > **Marketplace** > **Add from link**.
+2. Enter `https://github.com/wedosolar/home-assistant-instant5g` and select **Add**.
+3. Install **WeDoSolar Instant 5G**.
+4. **Restart Home Assistant** (**Settings** > **System** > **Repairs** shows
+   "Restart required").
+5. The device appears under **Settings** > **Devices & services** > **Discovered**: select
+   **Add**. If it does not: **Add integration** > *WeDoSolar Instant 5G* > *Add a device by
+   name or address*; you find both on the setup page
+   ([wedosolar.com](https://www.wedosolar.com/en/#update)).
+
+Before Home Assistant 2026.11: HACS > **Custom repositories** > the repository URL above,
+type **Integration**. By hand: copy `custom_components/instant5g` into your
+`custom_components` folder and restart.
 
 ## What you get
 
-One device per Instant 5G, named after its network name (`wds-…`), with three channels:
+| | Power | Energy |
+|---|---|---|
+| Input 1 | Input 1 power | Input 1 energy (estimate) |
+| Input 2 | Input 2 power | Input 2 energy (estimate) |
+| Total | Total power | Total energy (the inverter's own counter) |
 
-| Channel | Power (W) | Energy (kWh) |
-|---------|-----------|--------------|
-| Input 1 (panel 1) | Input 1 power | Input 1 energy *(estimate, see below)* |
-| Input 2 (panel 2) | Input 2 power | Input 2 energy *(estimate, see below)* |
-| Total (AC output) | Total power | Total energy (the inverter's own counter) |
+Add either *Total energy* or *Input 1* and *Input 2 energy* to the Energy dashboard, not
+both.
 
-All three energy sensors can be added to the **Energy dashboard** as solar production. Add
-either *Total energy*, or *Input 1 energy* and *Input 2 energy*, not both: otherwise the
-production is counted twice.
-
-Also:
-
-- **Inverter fault** (problem sensor): on when the inverter reports a fault; the attribute
-  `fault_codes` lists the codes, e.g. `F05 Grid-tied AC overcurrent`.
-- Disabled by default (enable them on the device page if you want them): input voltage and
-  current, inverter state, Thread role, data age. *Inverter state* shows "No inverter data"
-  while the board has no values from the inverter (dusk, or the inverter does not answer).
-  *Data age* is unknown while push reports arrive (they do not carry it).
-- The device page shows the board firmware and the inverter firmware versions.
-
-## How updates arrive
-
-- **Push.** Home Assistant subscribes to the device, and the device
-  reports by itself when the power changes noticeably, at once when the inverter state or a
-  fault changes, and otherwise every few minutes. This is quick and causes far less radio
-  traffic than polling.
-- **When push stops working: polling** at the interval set in the options. If reports stop
-  (the device does not answer a renewal, or nothing arrives for a while), Home Assistant
-  polls again at once and keeps trying to subscribe; it returns to push with the next
-  report. You do not need to do anything.
-
-Each device accepts only a few subscribers at a time. If others (another Home Assistant, a
-test tool) subscribe, one may be displaced: Home Assistant then simply polls until its next
-subscription.
-
-### Per-input energy is an estimate
-
-The inverter counts only the **total** energy (in 0.1 kWh steps). *Total energy* is that
-counter. *Input 1 energy* and *Input 2 energy* are calculated by this integration: every
-increase of the total is shared between the inputs in proportion to their power at that
-moment (evenly when both are 0 or unknown). So:
-
-- Input 1 + Input 2 always equals what the total has grown since you added the device; they
-  start at 0.
-- They are an approximation, not a measurement. After a long gap (for example Home
-  Assistant was off for hours) the whole increase is shared by the power seen at the next
-  poll.
-- If the total ever goes down (inverter replaced), counting restarts from the new value;
-  the inputs never go backwards.
-
-## Night
-
-The Instant 5G runs on solar power. It switches off completely every evening and starts
-again in the morning. During the night all its entities are **unavailable**. That is
-normal, not an error: nothing is logged as an error and no repair is raised. The energy
-statistics continue in the morning where they stopped.
-
-While the device is away, Home Assistant asks it less often and returns to the normal
-interval as soon as it answers. With push, the missing reports in the evening are expected
-too; Home Assistant keeps sending a small subscribe message now and then, and in the
-morning the restarted device answers it and the values are back.
-
-## Requirements
-
-- An Instant 5G with the **latest firmware** from [wedosolar.com](https://www.wedosolar.com/en/#update),
-  joined to your Thread network. Older firmware is not supported.
-- A **Thread border router** on your home network (for example Home Assistant Connect ZBT-1
-  or SkyConnect with OpenThread Border Router, an Apple TV / HomePod, a Google Nest hub).
-- Home Assistant **2025.8** or later (tested with 2026.2).
-
-The device's local interface has no password. It can only be reached from your home network.
-
-## Installation
-
-### Home Assistant 2026.11 and later: Marketplace
-
-Since 2026.11, HACS is built into Home Assistant as the **Marketplace**. Adding a repository
-that is not in its catalog needs a (free) GitHub account: the Marketplace asks you once to
-connect it.
-
-1. **Settings** > **Marketplace**. The first time, read the notice and select
-   **I understand the risks and agree**.
-2. In the upper-right corner, select **Add from link**.
-3. Under **GitHub link**, enter `https://github.com/wedosolar/home-assistant-instant5g` and
-   select **Add**. If you are asked for the type, choose **Integration** and select **Add**
-   again.
-4. Install **WeDoSolar Instant 5G**.
-5. **Restart Home Assistant.** Without the restart nothing is found. Home Assistant reminds
-   you with a **Restart required** entry under **Settings** > **System** > **Repairs**,
-   which can also do the restart for you. The same applies after every update of the
-   integration.
-
-If you installed it with HACS before 2026.11, there is nothing to do: the Marketplace takes
-over your HACS installations, and updates keep coming.
-
-### Home Assistant 2026.10 and older: HACS (custom repository)
-
-1. HACS > the three dots > **Custom repositories**.
-2. Repository `https://github.com/wedosolar/home-assistant-instant5g`, type **Integration**.
-3. Install **WeDoSolar Instant 5G**, then restart Home Assistant.
-
-### By hand
-
-Copy the folder `custom_components/instant5g` into the `custom_components` folder of your
-Home Assistant configuration (create it if needed), then restart Home Assistant.
-
-## Setup
-
-**Restart Home Assistant after installing** the integration: discovery only starts after
-the restart. Devices on your Thread network are then **found automatically** and appear
-under Settings > Devices & services > **Discovered** (`wds-…`). Click **Add** to confirm
-each one. Do this in daylight: the device must be on.
-
-If yours is not found (discovery does not work on every network): **Add integration** >
-*WeDoSolar Instant 5G* > *Add a device by name or address*, and enter its network name
-(`wds-…`) or its IPv6 address. You find both on the device's setup page: open
-[wedosolar.com](https://www.wedosolar.com/en/#update) and connect to the device over Bluetooth.
-
-**Options** (on the integration's page): the poll interval. It applies when push is not available (see "How updates arrive"). Each request costs the
-device a little radio traffic, and its flash memory a tiny bit of wear, so shorter is not
-better.
-
-### A device that is not on Thread yet (Bluetooth)
-
-Home Assistant itself usually has no Bluetooth, so it cannot set up the device directly. It
-can make a **pairing link** instead: **Add integration** > *WeDoSolar Instant 5G* > *Connect
-Instant 5G to my Thread network*.
-
-- Enter the **address of the pairing page** (the Instant 5G web page that talks to the device
-  over Bluetooth). There is no default: enter the address you were given. Home Assistant
-  remembers it for next time.
-- Home Assistant shows a link. Open it in **Chrome** on a phone or computer with Bluetooth,
-  next to the device, and follow the steps. The link carries your Thread network key, in
-  the part of the address that browsers never send to a server. Do not share the link.
-- When the device has joined, it is discovered as above.
-
-This step needs Home Assistant to know your Thread network (Settings > Devices & services >
-Thread). It does not change anything on the device by itself.
-
-## Troubleshooting
-
-- **"The device does not answer"**: it is probably night, or very early. Try in daylight.
-- **Not discovered**: restart Home Assistant once after installing the integration (see
-  **Settings** > **System** > **Repairs** for the **Restart required** entry). Check
-  that your Thread border router is on and that the device has joined your Thread network.
-  On networks where mDNS does not reach Home Assistant, add it by name or IPv6 address (see
-  "Setup" for where to find them).
-- **"This is not an Instant 5G device"**: the address belongs to something else, or the
-  device's address changed. Use the name (`wds-…`) instead of the address.
-- **Unavailable in daylight**: the inverter may not get enough sun yet, or it is not answering
-  the board (enable *Inverter state*: "No inverter data").
-- **Push does not work** (values change only at the poll interval; diagnostics show
-  `"subscribed": false`): the reports are UDP messages from the device to Home
-  Assistant, and they need the latest firmware from [wedosolar.com](https://www.wedosolar.com/en/#update). A firewall on the Home Assistant host, or a container without host networking,
-  can drop them. Polling keeps working either way.
-- **Diagnostics**: the integration's page > the three dots > *Download diagnostics*. It
-  contains the last answer of the device and the push state (subscribed, age of the last
-  report, how often push was lost); nothing secret.
-
-## Development
-
-```bash
-python3.13 -m venv .venv
-.venv/bin/pip install -r requirements_test.txt
-.venv/bin/python -m pytest
-.venv/bin/ruff check . && .venv/bin/ruff format --check .
-```
-
-`scripts/smoke_status.py` reads the status of real devices on your network once (read only)
-and prints what the integration makes of it. `scripts/smoke_push.py wds-…` subscribes to one
-device, prints the decoded answer and unsubscribes again (one subscribe, one
-unsubscribe, no resends).
+The device runs on solar power and is off at night; its entities are unavailable then.
 
 ## Licence
 
