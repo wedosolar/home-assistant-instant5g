@@ -8,7 +8,7 @@ from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
 )
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import Instant5GConfigEntry
@@ -52,6 +52,9 @@ class Instant5GFaultSensor(Instant5GEntity, BinarySensorEntity):
         # Going unavailable (night) is not "cleared": only a fresh fault-free status is.
         fresh = self.available and self.status is not None
         if text != self._last_fault and (text is not None or fresh):
+            # One context for the event and the state change that follows: the
+            # activity details then show the fault as what happened.
+            context = Context()
             self.hass.bus.async_fire(
                 EVENT_FAULT,
                 {
@@ -59,7 +62,9 @@ class Instant5GFaultSensor(Instant5GEntity, BinarySensorEntity):
                     "name": self.coordinator.client.host_name,
                     "fault": text,
                 },
+                context=context,
             )
+            self.async_set_context(context)
         if text is not None or fresh:
             self._last_fault = text
         super()._handle_coordinator_update()

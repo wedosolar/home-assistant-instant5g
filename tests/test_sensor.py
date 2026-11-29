@@ -89,6 +89,8 @@ async def test_problem_sensor(
     await _poll(hass, aioclient_mock, freezer, status(fault=(1 << 5) | (1 << 2)))
     assert [e.data["fault"] for e in events] == ["F02, F05 Grid-tied AC overcurrent"]
     assert events[0].data["entity_id"] == f"{B}_inverter_fault"
+    # Same context as the state change: the activity details link the two.
+    assert hass.states.get(f"{B}_inverter_fault").context.id == events[0].context.id
     await _poll(hass, aioclient_mock, freezer, status(fault=(1 << 5) | (1 << 2)))
     assert len(events) == 1  # once per change
     await _poll(hass, aioclient_mock, freezer, TimeoutError())
