@@ -64,16 +64,6 @@ moment (evenly when both are 0 or unknown). So:
 - If the total ever goes down (inverter replaced), counting restarts from the new value;
   the inputs never go backwards.
 
-### Input power: unconfirmed scale
-
-The scale of the inverter's input current has not been checked against a meter yet, so
-*Input 1 power* and *Input 2 power* may be off by a factor of ten, and may change when the
-board firmware is updated. *Total power* (the inverter's AC output) is not affected: compare
-with it, and please report what you see.
-
-The per-input **energy** estimate is not affected: it only uses the ratio between the two
-inputs, which is the same whatever the unit.
-
 ## Night
 
 The Instant 5G runs on solar power. It switches off completely every evening and starts
@@ -175,7 +165,6 @@ Thread). It does not change anything on the device by itself.
   device's address changed. Use the name (`wds-…`) instead of the address.
 - **Unavailable in daylight**: the inverter may not get enough sun yet, or it is not answering
   the board (enable *Inverter state*: "No inverter data").
-- **Input power looks ten times too high or too low**: see "Input power: unconfirmed scale".
 - **Push does not work** (values change only at the poll interval; diagnostics show
   `"subscribed": false`): the reports are UDP messages from the device to Home
   Assistant, and they need the latest firmware from [wedosolar.com](https://www.wedosolar.com/en/#update). A firewall on the Home Assistant host, or a container without host networking,
