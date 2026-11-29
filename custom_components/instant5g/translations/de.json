@@ -72,6 +72,7 @@
       "input_1_current": { "name": "Eingang 1 Strom" },
       "input_2_voltage": { "name": "Eingang 2 Spannung" },
       "input_2_current": { "name": "Eingang 2 Strom" },
+      "fault": { "name": "Fehler" },
       "inverter_state": {
         "name": "Wechselrichterzustand",
         "state": {

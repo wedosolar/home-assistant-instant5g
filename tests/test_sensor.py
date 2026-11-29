@@ -79,11 +79,13 @@ async def test_problem_sensor(
     assert state.state == "off"
     assert state.attributes["device_class"] == "problem"
     assert state.attributes["fault_codes"] == []
+    assert hass.states.get(f"{P}_fault").state == "OK"
 
     await _poll(hass, aioclient_mock, freezer, status(fault=(1 << 5) | (1 << 2)))
     state = hass.states.get(f"{B}_inverter_fault")
     assert state.state == "on"
     assert state.attributes["fault_codes"] == ["F02", "F05 Grid-tied AC overcurrent"]
+    assert hass.states.get(f"{P}_fault").state == "F02, F05 Grid-tied AC overcurrent"
 
 
 async def test_device_info(hass: HomeAssistant, setup_entry: MockConfigEntry) -> None:

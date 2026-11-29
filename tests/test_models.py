@@ -161,3 +161,14 @@ def test_with_report_unknowns() -> None:
     assert st.inverter_version is None
     assert st.stale is True
     assert st.raw["flashing"] is True
+
+
+def test_fault_text() -> None:
+    assert Status.from_json(status(fault=0)).fault_text == "OK"
+    assert Status.from_json(status(fault=1 << 9)).fault_text == "F09 PV2 overvoltage"
+    assert (
+        Status.from_json(status(fault=(1 << 2) | (1 << 5))).fault_text
+        == "F02, F05 Grid-tied AC overcurrent"
+    )
+    assert Status.from_json(status(fault=0, state=5)).fault_text == "Fault (no code)"
+    assert Status.from_json(status(fault=None)).fault_text is None

@@ -207,6 +207,19 @@ class Status:
         return self.pv2_w
 
     @property
+    def fault_text(self) -> str | None:
+        """The active faults in words, e.g. "F09 PV2 overvoltage"; "OK" without a fault."""
+        if self.fault is None and self.state is not InverterState.FAULT:
+            return None
+        names = [
+            code if text is None else f"{code} {text}"
+            for code, text in fault_codes(self.fault or 0)
+        ]
+        if not names:
+            return "Fault (no code)" if self.state is InverterState.FAULT else "OK"
+        return ", ".join(names)[:255]
+
+    @property
     def problem(self) -> bool | None:
         """Inverter reports a fault (fault bits set or the fault state)."""
         if self.state is InverterState.FAULT:

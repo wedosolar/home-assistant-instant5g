@@ -119,6 +119,12 @@ SENSORS: tuple[Instant5GSensorDescription, ...] = (
         lambda d: d.status.pv2_a,
         2,
     ),
+    # In words, so the logbook shows which fault it was.
+    Instant5GSensorDescription(
+        key="fault",
+        translation_key="fault",
+        value_fn=lambda d: d.status.fault_text,
+    ),
     Instant5GSensorDescription(
         key="inverter_state",
         translation_key="inverter_state",

@@ -72,6 +72,7 @@
       "input_1_current": { "name": "Input 1 current" },
       "input_2_voltage": { "name": "Input 2 voltage" },
       "input_2_current": { "name": "Input 2 current" },
+      "fault": { "name": "Fault" },
       "inverter_state": {
         "name": "Inverter state",
         "state": {
