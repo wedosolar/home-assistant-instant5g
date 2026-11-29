@@ -13,6 +13,8 @@ SERVICE_TYPE: Final = "_mbap._tcp.local."
 
 CONF_HOST_NAME: Final = "host_name"
 CONF_ADDRESS: Final = "address"
+# The name the device was last seen under in mDNS: its base name or the SRP fallback name.
+CONF_MDNS_NAME: Final = "mdns_name"
 CONF_SCAN_INTERVAL: Final = "scan_interval"
 CONF_PAIRING_PAGE: Final = "pairing_page"
 
@@ -20,13 +22,19 @@ CONF_PAIRING_PAGE: Final = "pairing_page"
 # flash write: poll gently.
 DEFAULT_SCAN_INTERVAL_S: Final = 30
 MIN_SCAN_INTERVAL_S: Final = 10
+# While push reports arrive (firmware 2.0.5), a slow poll still refreshes what reports
+# do not carry (firmware versions, Thread role) and checks the device as a whole.
+SAFETY_POLL_S: Final = 900
 # Unreachable (normally: night) polls back off up to this.
 MAX_BACKOFF_S: Final = 600
 # Re-resolve the address by name after this many failed polls in a row.
 RERESOLVE_AFTER_FAILURES: Final = 2
 
-# "wds-" + 8 serial characters, or the fallback after an SRP name conflict (+ "-" + 4 hex).
+# "wds-" + 8 serial characters (the base name), or the fallback after an SRP name conflict:
+# + "-" + 4 lowercase hex from the chip's device id (firmware src/net_name.c). The device
+# may answer under either, so the base name is its identity.
 HOST_NAME_RE: Final = re.compile(r"^wds-[0-9a-z]{8}(-[0-9a-f]{4})?$")
+BASE_NAME_LEN: Final = len("wds-") + 8
 
 
 def normalize_host_name(value: str) -> str | None:
@@ -34,3 +42,9 @@ def normalize_host_name(value: str) -> str | None:
     name = value.strip().lower().rstrip(".")
     name = name.removesuffix(".local")
     return name if HOST_NAME_RE.match(name) else None
+
+
+def base_host_name(value: str) -> str | None:
+    """The device's identity: its wds-… name without the SRP fallback suffix."""
+    name = normalize_host_name(value)
+    return name[:BASE_NAME_LEN] if name is not None else None

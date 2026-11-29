@@ -4,10 +4,12 @@ Only GET /api/status exists here. The device has control routes, but this
 integration only reads, so the client offers no way to send anything.
 
 The device answers only when the Host header is its own name (wds-…, with or
-without .local) or a bracketed IPv6 literal; a foreign Host gets 403. Requests
-go to the IPv6 literal (resolving .local per request is slow on some systems)
-with the device's name as Host, so an address that has moved to another device
-is refused instead of read.
+without .local) or a bracketed IPv6 literal; a foreign Host gets 403. Its own
+name may be its base name or, after an SRP name conflict, the fallback name
+(base + "-xxxx"), and it may advertise one while calling itself the other. So
+requests go to the IPv6 literal with that literal as Host (accepted on every
+route), and the answer's "host" is compared by base name: an address that has
+moved to another device is refused instead of read.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ from json import JSONDecodeError
 
 import aiohttp
 
+from .const import base_host_name
 from .models import Status
 
 REQUEST_TIMEOUT_S = 10
@@ -56,18 +59,18 @@ class Instant5GClient:
     """GET /api/status from one device."""
 
     def __init__(self, session: aiohttp.ClientSession, address: str, host_name: str | None) -> None:
-        """address: IPv6 literal; host_name: the device's wds-… name, None if unknown."""
+        """address: IPv6 literal; host_name: the device's wds-… name (either form), None if
+        not known yet."""
         self._session = session
         self.address = address
         self.host_name = host_name
 
     async def async_get_status(self) -> Status:
         """One status request; raises Instant5GConnectionError or Instant5GWrongDevice."""
-        host = self.host_name or f"[{self.address}]"
         try:
             async with self._session.get(
                 f"http://[{self.address}]/api/status",
-                headers={"Host": host},
+                headers={"Host": f"[{self.address}]"},
                 timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT_S),
                 allow_redirects=False,
             ) as resp:
@@ -84,6 +87,8 @@ class Instant5GClient:
         if not isinstance(data, dict):
             raise Instant5GWrongDevice("not a status object")
         status = Status.from_json(data)
-        if self.host_name is not None and status.host != self.host_name:
+        if self.host_name is not None and base_host_name(status.host or "") != base_host_name(
+            self.host_name
+        ):
             raise Instant5GWrongDevice(f"answered as {status.host}")
         return status

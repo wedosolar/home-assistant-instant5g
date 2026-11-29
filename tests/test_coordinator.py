@@ -16,6 +16,7 @@ from custom_components.instant5g.api import Instant5GClient
 from custom_components.instant5g.const import (
     CONF_ADDRESS,
     CONF_HOST_NAME,
+    CONF_MDNS_NAME,
     CONF_SCAN_INTERVAL,
     DOMAIN,
     MAX_BACKOFF_S,
@@ -51,7 +52,7 @@ def _coordinator(
     hass: HomeAssistant, entry: MockConfigEntry, resolver: AsyncMock | None = None
 ) -> Instant5GCoordinator:
     client = Instant5GClient(async_get_clientsession(hass), ADDRESS, HOST_NAME)
-    return Instant5GCoordinator(hass, entry, client, resolver or AsyncMock(return_value=ADDRESS))
+    return Instant5GCoordinator(hass, entry, client, resolver or AsyncMock(return_value=[ADDRESS]))
 
 
 async def test_successful_poll(
@@ -74,7 +75,7 @@ async def test_night_is_quiet_and_backs_off(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     aioclient_mock.get(STATUS_URL, exc=TimeoutError())
-    resolver = AsyncMock(return_value=None)
+    resolver = AsyncMock(return_value=[])
     coordinator = _coordinator(hass, entry, resolver)
     caplog.set_level(logging.DEBUG)
 
@@ -99,7 +100,7 @@ async def test_back_online_resets_interval(
     hass: HomeAssistant, entry: MockConfigEntry, aioclient_mock: AiohttpClientMocker
 ) -> None:
     aioclient_mock.get(STATUS_URL, exc=TimeoutError())
-    coordinator = _coordinator(hass, entry, AsyncMock(return_value=None))
+    coordinator = _coordinator(hass, entry, AsyncMock(return_value=[]))
     await coordinator.async_refresh()
     await coordinator.async_refresh()
     assert coordinator.update_interval == timedelta(seconds=120)
@@ -116,7 +117,7 @@ async def test_reresolves_after_failures_and_stores_new_address(
 ) -> None:
     aioclient_mock.get(STATUS_URL, exc=TimeoutError())
     aioclient_mock.get(NEW_STATUS_URL, json=DAY_STATUS)
-    resolver = AsyncMock(return_value=NEW_ADDRESS)
+    resolver = AsyncMock(return_value=["fe80::9", NEW_ADDRESS])
     coordinator = _coordinator(hass, entry, resolver)
 
     await coordinator.async_refresh()
@@ -133,7 +134,7 @@ async def test_wrong_device_at_address_triggers_reresolve(
     hass: HomeAssistant, entry: MockConfigEntry, aioclient_mock: AiohttpClientMocker
 ) -> None:
     aioclient_mock.get(STATUS_URL, status=403)
-    resolver = AsyncMock(return_value=ADDRESS)
+    resolver = AsyncMock(return_value=[ADDRESS])
     coordinator = _coordinator(hass, entry, resolver)
     await coordinator.async_refresh()
     await coordinator.async_refresh()
@@ -193,3 +194,48 @@ async def test_energy_split_is_saved(
     delay_save.assert_called_once()
     data_func = delay_save.call_args.args[0]
     assert data_func() == EnergySplit(baseline_kwh=100.0).as_dict()
+
+
+async def test_reresolves_by_the_advertised_fallback_name(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    fallback = f"{HOST_NAME}-5e6f"
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=HOST_NAME,
+        data={CONF_HOST_NAME: HOST_NAME, CONF_ADDRESS: ADDRESS, CONF_MDNS_NAME: fallback},
+        options={CONF_SCAN_INTERVAL: 30},
+    )
+    entry.add_to_hass(hass)
+    # 403: the address now belongs to something else.
+    aioclient_mock.get(STATUS_URL, status=403)
+    aioclient_mock.get(NEW_STATUS_URL, json={**DAY_STATUS, "host": HOST_NAME})
+    found = {fallback: [NEW_ADDRESS]}
+    resolver = AsyncMock(side_effect=lambda _hass, name: found.get(name, []))
+    coordinator = _coordinator(hass, entry, resolver)
+    await coordinator.async_refresh()
+    await coordinator.async_refresh()
+    assert resolver.await_args_list[0].args == (hass, fallback)
+    assert coordinator.data.status is not None
+    assert entry.data[CONF_ADDRESS] == NEW_ADDRESS
+
+
+async def test_reresolves_by_base_name_when_the_fallback_is_gone(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    fallback = f"{HOST_NAME}-5e6f"
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=HOST_NAME,
+        data={CONF_HOST_NAME: HOST_NAME, CONF_ADDRESS: ADDRESS, CONF_MDNS_NAME: fallback},
+    )
+    entry.add_to_hass(hass)
+    aioclient_mock.get(STATUS_URL, exc=TimeoutError())
+    aioclient_mock.get(NEW_STATUS_URL, json=DAY_STATUS)
+    found = {HOST_NAME: [NEW_ADDRESS]}
+    resolver = AsyncMock(side_effect=lambda _hass, name: found.get(name, []))
+    coordinator = _coordinator(hass, entry, resolver)
+    await coordinator.async_refresh()
+    await coordinator.async_refresh()
+    assert [c.args[1] for c in resolver.await_args_list] == [fallback, HOST_NAME]
+    assert coordinator.data.status is not None

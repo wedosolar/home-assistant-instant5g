@@ -87,7 +87,7 @@
       "inverter_state": {
         "name": "Wechselrichterzustand",
         "state": {
-          "not_found": "Antwortet nicht",
+          "no_data": "Keine Wechselrichterdaten",
           "startup": "Startet",
           "standby": "Bereitschaft",
           "self_check": "Selbsttest",

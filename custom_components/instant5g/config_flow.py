@@ -23,12 +23,14 @@ from .api import Instant5GClient, Instant5GConnectionError, Instant5GWrongDevice
 from .const import (
     CONF_ADDRESS,
     CONF_HOST_NAME,
+    CONF_MDNS_NAME,
     CONF_PAIRING_PAGE,
     CONF_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL_S,
     DOMAIN,
     MIN_SCAN_INTERVAL_S,
     SERVICE_TYPE,
+    base_host_name,
     normalize_host_name,
 )
 from .discovery import async_resolve_address
@@ -73,7 +75,9 @@ class Instant5GConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def __init__(self) -> None:
         """Start empty."""
+        # The device's identity (base name) and the name it is advertised under.
         self._host_name: str | None = None
+        self._mdns_name: str | None = None
         self._address: str | None = None
         self._link: str | None = None
 
@@ -86,18 +90,22 @@ class Instant5GConfigFlow(ConfigFlow, domain=DOMAIN):
     # --- Discovery ---
 
     async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo) -> ConfigFlowResult:
-        """A wds-… device registered _mbap._tcp through the border router."""
-        host_name = normalize_host_name(discovery_info.name.removesuffix(f".{SERVICE_TYPE}"))
-        if host_name is None:
+        """A wds-… device registered _mbap._tcp through the border router (either name)."""
+        mdns_name = normalize_host_name(discovery_info.name.removesuffix(f".{SERVICE_TYPE}"))
+        if mdns_name is None:
             return self.async_abort(reason="not_instant5g")
+        host_name = base_host_name(mdns_name)
         address = pick_address(str(ip) for ip in discovery_info.ip_addresses)
         if address is None:
             return self.async_abort(reason="cannot_connect")
 
         await self.async_set_unique_id(host_name)
-        # Known device: only its address may have changed (reloads the entry if so).
-        self._abort_if_unique_id_configured(updates={CONF_ADDRESS: address})
+        # Known device: its address or advertised name may have changed (reloads if so).
+        self._abort_if_unique_id_configured(
+            updates={CONF_ADDRESS: address, CONF_MDNS_NAME: mdns_name}
+        )
         self._host_name = host_name
+        self._mdns_name = mdns_name
         self._address = address
         self.context["title_placeholders"] = {"name": host_name}
         return await self.async_step_zeroconf_confirm()
@@ -132,7 +140,9 @@ class Instant5GConfigFlow(ConfigFlow, domain=DOMAIN):
             error = await self._async_manual(user_input[CONF_HOST])
             if error is None:
                 await self.async_set_unique_id(self._host_name)
-                self._abort_if_unique_id_configured(updates={CONF_ADDRESS: self._address})
+                self._abort_if_unique_id_configured(
+                    updates={CONF_ADDRESS: self._address, CONF_MDNS_NAME: self._mdns_name}
+                )
                 return self._create_entry()
             errors["base"] = error
         return self.async_show_form(
@@ -160,7 +170,8 @@ class Instant5GConfigFlow(ConfigFlow, domain=DOMAIN):
             host_name = normalize_host_name(status.host or "") if status else None
             if host_name is None:
                 return "no_name"
-        self._host_name = host_name
+        self._host_name = base_host_name(host_name)
+        self._mdns_name = host_name
         self._address = address
         return None
 
@@ -177,7 +188,11 @@ class Instant5GConfigFlow(ConfigFlow, domain=DOMAIN):
         assert self._host_name is not None
         return self.async_create_entry(
             title=self._host_name,
-            data={CONF_HOST_NAME: self._host_name, CONF_ADDRESS: self._address},
+            data={
+                CONF_HOST_NAME: self._host_name,
+                CONF_ADDRESS: self._address,
+                CONF_MDNS_NAME: self._mdns_name,
+            },
             options={CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL_S},
         )
 

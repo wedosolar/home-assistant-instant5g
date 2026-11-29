@@ -157,7 +157,7 @@ async def test_diagnostic_sensors(
 
     # Device on, inverter silent: the state says so; values are not trusted.
     await _poll(hass, aioclient_mock, freezer, STALE_STATUS)
-    assert hass.states.get(f"{P}_inverter_state").state == "not_found"
+    assert hass.states.get(f"{P}_inverter_state").state == "no_data"
     assert hass.states.get(f"{P}_data_age").state == "unknown"
     assert hass.states.get(f"{P}_input_1_voltage").state == STATE_UNAVAILABLE
 

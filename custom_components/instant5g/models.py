@@ -9,13 +9,20 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from .push import Report
 
 
 class InverterState(StrEnum):
-    """Inverter system state (register 24)."""
+    """Inverter system state (register 24).
 
-    NOT_FOUND = "not_found"
+    -1 in the status means the board has no inverter values: it has not polled
+    the inverter yet, or the inverter does not answer (dusk, nothing attached).
+    """
+
+    NO_DATA = "no_data"
     STARTUP = "startup"
     STANDBY = "standby"
     SELF_CHECK = "self_check"
@@ -25,7 +32,7 @@ class InverterState(StrEnum):
 
 
 _STATES = {
-    -1: InverterState.NOT_FOUND,
+    -1: InverterState.NO_DATA,
     0: InverterState.STARTUP,
     1: InverterState.STANDBY,
     2: InverterState.SELF_CHECK,
@@ -33,6 +40,9 @@ _STATES = {
     4: InverterState.STOPPING,
     5: InverterState.FAULT,
 }
+
+# The push protocol version this integration speaks (push.py).
+PUSH_VERSION = 1
 
 THREAD_ROLES = ["disabled", "detached", "child", "router", "leader", "unknown"]
 
@@ -120,6 +130,8 @@ class Status:
     pv1_a: float | None
     pv2_v: float | None
     pv2_a: float | None
+    pv1_w: float | None
+    pv2_w: float | None
     energy_kwh: float | None
     fault: int | None
     stale: bool
@@ -129,6 +141,7 @@ class Status:
     board_image: str | None
     thread_role: str | None
     host: str | None
+    push_port: int | None
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Status:
@@ -136,6 +149,9 @@ class Status:
         state = _int(data, "state")
         role = _str(data, "role")
         stale = _bool(data, "stale")
+        push_port = _int(data, "push_port")
+        if _int(data, "push_version") != PUSH_VERSION or not 0 < (push_port or 0) < 0x10000:
+            push_port = None
         return cls(
             raw=data,
             state=_STATES.get(state) if state is not None else None,
@@ -144,6 +160,8 @@ class Status:
             pv1_a=_num(data, "pv1_a"),
             pv2_v=_num(data, "pv2_v"),
             pv2_a=_num(data, "pv2_a"),
+            pv1_w=_num(data, "pv1_w"),
+            pv2_w=_num(data, "pv2_w"),
             energy_kwh=_num(data, "energy_kwh"),
             fault=_int(data, "fault"),
             # Values without a stale flag cannot be judged fresh.
@@ -154,17 +172,45 @@ class Status:
             board_image=_str(data, "image"),
             thread_role=role if role in THREAD_ROLES else None,
             host=_str(data, "host"),
+            push_port=push_port,
+        )
+
+    def with_report(self, report: Report) -> Status:
+        """This status with the values of a push report.
+
+        The report carries the inverter values; the rest (firmware, Thread role,
+        host, push port) changes rarely and stays from this status. The report has
+        no data age.
+        """
+        return Status.from_json(
+            {
+                **self.raw,
+                "state": report.state,
+                "power": report.power_w,
+                "pv1_v": report.pv1_v,
+                "pv1_a": report.pv1_a,
+                "pv2_v": report.pv2_v,
+                "pv2_a": report.pv2_a,
+                "pv1_w": report.pv1_w,
+                "pv2_w": report.pv2_w,
+                "energy_kwh": report.energy_kwh,
+                "fault": report.fault,
+                "stale": report.stale,
+                "age_s": None,
+                "flashing": report.flashing,
+                "inv_version": report.inv_version,
+            }
         )
 
     @property
     def input1_power_w(self) -> float | None:
-        """Input 1 (PV1) power from its voltage and current."""
-        return _product(self.pv1_v, self.pv1_a)
+        """Input 1 (PV1) power: the device's own (2.0.5), else voltage times current."""
+        return self.pv1_w if self.pv1_w is not None else _product(self.pv1_v, self.pv1_a)
 
     @property
     def input2_power_w(self) -> float | None:
-        """Input 2 (PV2) power from its voltage and current."""
-        return _product(self.pv2_v, self.pv2_a)
+        """Input 2 (PV2) power: the device's own (2.0.5), else voltage times current."""
+        return self.pv2_w if self.pv2_w is not None else _product(self.pv2_v, self.pv2_a)
 
     @property
     def problem(self) -> bool | None:

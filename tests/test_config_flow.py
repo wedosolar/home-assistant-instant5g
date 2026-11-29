@@ -16,6 +16,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClien
 from custom_components.instant5g.const import (
     CONF_ADDRESS,
     CONF_HOST_NAME,
+    CONF_MDNS_NAME,
     CONF_SCAN_INTERVAL,
     DOMAIN,
 )
@@ -64,12 +65,16 @@ async def test_zeroconf_confirm_creates_entry(
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == HOST_NAME
-    assert result["data"] == {CONF_HOST_NAME: HOST_NAME, CONF_ADDRESS: ADDRESS}
+    assert result["data"] == {
+        CONF_HOST_NAME: HOST_NAME,
+        CONF_ADDRESS: ADDRESS,
+        CONF_MDNS_NAME: HOST_NAME,
+    }
     assert result["options"] == {CONF_SCAN_INTERVAL: 30}
     assert result["result"].unique_id == HOST_NAME
-    # Validation is one request with the device's own name as Host.
+    # Validation is one request, with the address literal as Host.
     assert aioclient_mock.call_count == 1
-    assert aioclient_mock.mock_calls[0][3]["Host"] == HOST_NAME
+    assert aioclient_mock.mock_calls[0][3]["Host"] == f"[{ADDRESS}]"
 
 
 async def test_zeroconf_confirm_device_off(
@@ -93,6 +98,77 @@ async def test_zeroconf_rediscovery_updates_address(hass: HomeAssistant) -> None
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
     assert entry.data[CONF_ADDRESS] == NEW_ADDRESS
+
+
+FALLBACK = f"{HOST_NAME}-5e6f"
+
+
+async def test_zeroconf_fallback_name_is_the_base_device(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    # Advertised under the SRP fallback name, the device calls itself by its base name.
+    aioclient_mock.get(STATUS_URL, json=DAY_STATUS)
+    result = await _start_zeroconf(hass, _discovery(name=FALLBACK))
+    assert result["description_placeholders"] == {"name": HOST_NAME}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == HOST_NAME
+    assert result["result"].unique_id == HOST_NAME
+    assert result["data"] == {
+        CONF_HOST_NAME: HOST_NAME,
+        CONF_ADDRESS: ADDRESS,
+        CONF_MDNS_NAME: FALLBACK,
+    }
+    assert aioclient_mock.mock_calls[0][3]["Host"] == f"[{ADDRESS}]"
+
+
+@pytest.mark.parametrize(("first", "second"), [(HOST_NAME, FALLBACK), (FALLBACK, HOST_NAME)])
+async def test_rediscovery_under_the_other_name_updates_the_same_entry(
+    hass: HomeAssistant, first: str, second: str
+) -> None:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=HOST_NAME,
+        data={CONF_HOST_NAME: HOST_NAME, CONF_ADDRESS: ADDRESS, CONF_MDNS_NAME: first},
+    )
+    entry.add_to_hass(hass)
+    result = await _start_zeroconf(hass, _discovery(name=second, addresses=(NEW_ADDRESS,)))
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert entry.data[CONF_ADDRESS] == NEW_ADDRESS
+    assert entry.data[CONF_MDNS_NAME] == second
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+
+
+async def test_manual_by_fallback_name(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    aioclient_mock.get(STATUS_URL, json=DAY_STATUS)
+    with patch(RESOLVE, AsyncMock(return_value=ADDRESS)) as resolve:
+        result = await _manual(hass, FALLBACK)
+    resolve.assert_awaited_once_with(hass, FALLBACK)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == HOST_NAME
+    assert result["data"] == {
+        CONF_HOST_NAME: HOST_NAME,
+        CONF_ADDRESS: ADDRESS,
+        CONF_MDNS_NAME: FALLBACK,
+    }
+
+
+async def test_manual_by_address_with_fallback_name_reported(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    aioclient_mock.get(STATUS_URL, json={**DAY_STATUS, "host": FALLBACK})
+    result = await _manual(hass, ADDRESS)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == HOST_NAME
+    assert result["title"] == HOST_NAME
+    assert result["data"] == {
+        CONF_HOST_NAME: HOST_NAME,
+        CONF_ADDRESS: ADDRESS,
+        CONF_MDNS_NAME: FALLBACK,
+    }
 
 
 async def test_zeroconf_ignores_other_names(hass: HomeAssistant) -> None:
@@ -132,7 +208,11 @@ async def test_manual_by_name(hass: HomeAssistant, aioclient_mock: AiohttpClient
         result = await _manual(hass, f" {HOST_NAME.upper()}.local ")
     resolve.assert_awaited_once_with(hass, HOST_NAME)
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"] == {CONF_HOST_NAME: HOST_NAME, CONF_ADDRESS: ADDRESS}
+    assert result["data"] == {
+        CONF_HOST_NAME: HOST_NAME,
+        CONF_ADDRESS: ADDRESS,
+        CONF_MDNS_NAME: HOST_NAME,
+    }
 
 
 async def test_manual_by_name_not_found(hass: HomeAssistant) -> None:
@@ -148,8 +228,11 @@ async def test_manual_by_address_learns_name(
     result = await _manual(hass, f"[{ADDRESS}]")
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["result"].unique_id == HOST_NAME
-    assert result["data"] == {CONF_HOST_NAME: HOST_NAME, CONF_ADDRESS: ADDRESS}
-    # The name is not known yet, so the bracketed literal is the Host.
+    assert result["data"] == {
+        CONF_HOST_NAME: HOST_NAME,
+        CONF_ADDRESS: ADDRESS,
+        CONF_MDNS_NAME: HOST_NAME,
+    }
     assert aioclient_mock.mock_calls[0][3]["Host"] == f"[{ADDRESS}]"
 
 

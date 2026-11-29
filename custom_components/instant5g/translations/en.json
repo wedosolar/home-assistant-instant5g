@@ -87,7 +87,7 @@
       "inverter_state": {
         "name": "Inverter state",
         "state": {
-          "not_found": "Not answering",
+          "no_data": "No inverter data",
           "startup": "Starting",
           "standby": "Standby",
           "self_check": "Self-check",

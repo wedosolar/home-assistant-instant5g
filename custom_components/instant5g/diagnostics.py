@@ -27,4 +27,5 @@ async def async_get_config_entry_diagnostics(
         else None,
         "status": data.status.raw if data and data.status else None,
         "energy_split": data.split.as_dict() if data else None,
+        "push": coordinator.push_diagnostics(),
     }

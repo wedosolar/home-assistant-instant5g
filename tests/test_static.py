@@ -64,7 +64,7 @@ def test_manifest() -> None:
     assert manifest["iot_class"] == "local_polling"
     assert manifest["integration_type"] == "device"
     assert manifest["config_flow"] is True
-    assert manifest["version"] == "0.1.0"
+    assert manifest["version"] == "0.2.0"
     assert manifest["codeowners"] == ["@wedosolar"]
     assert manifest["documentation"] == "https://github.com/wedosolar/home-assistant-instant5g"
     assert manifest["issue_tracker"].startswith(manifest["documentation"])
@@ -95,3 +95,15 @@ def test_only_wedosolar_branding() -> None:
     for path in files:
         text = path.read_text(encoding="utf-8", errors="ignore")
         assert not forbidden.search(text), path
+
+
+def test_every_enum_option_is_translated() -> None:
+    from custom_components.instant5g.sensor import SENSORS
+
+    for lang in ("en", "de"):
+        strings = _load(PKG / "translations" / f"{lang}.json")["entity"]["sensor"]
+        for description in SENSORS:
+            if description.options is None:
+                continue
+            states = strings[description.key]["state"]
+            assert set(states) == set(description.options), (lang, description.key)

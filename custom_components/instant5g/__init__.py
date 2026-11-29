@@ -10,7 +10,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .api import Instant5GClient
 from .const import CONF_ADDRESS, CONF_HOST_NAME
 from .coordinator import Instant5GCoordinator, energy_store
-from .discovery import async_resolve_address
+from .discovery import async_resolve_addresses
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
@@ -18,11 +18,11 @@ type Instant5GConfigEntry = ConfigEntry[Instant5GCoordinator]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: Instant5GConfigEntry) -> bool:
-    """Start polling the device. Setup succeeds at night too (the device is simply away)."""
+    """Start polling (and push, if the firmware has it). Succeeds at night too."""
     client = Instant5GClient(
         async_get_clientsession(hass), entry.data[CONF_ADDRESS], entry.data[CONF_HOST_NAME]
     )
-    coordinator = Instant5GCoordinator(hass, entry, client, async_resolve_address)
+    coordinator = Instant5GCoordinator(hass, entry, client, async_resolve_addresses)
     await coordinator.async_load()
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
@@ -31,7 +31,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: Instant5GConfigEntry) ->
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: Instant5GConfigEntry) -> bool:
-    """Stop polling."""
+    """Stop polling; the coordinator's shutdown ends the push subscription."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 

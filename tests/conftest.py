@@ -37,7 +37,7 @@ def no_real_zeroconf(mock_async_zeroconf: MagicMock) -> Generator[None]:
 def resolver() -> Generator[AsyncMock]:
     """Address resolution by name; by default the device is not found."""
     with patch(
-        "custom_components.instant5g.async_resolve_address", AsyncMock(return_value=None)
+        "custom_components.instant5g.async_resolve_addresses", AsyncMock(return_value=[])
     ) as mock:
         yield mock
 
@@ -79,3 +79,37 @@ def entity_registry_enabled_by_default() -> Generator[None]:
         new_callable=PropertyMock,
     ):
         yield
+
+
+class FakeTransport:
+    """Records datagrams instead of sending them."""
+
+    def __init__(self) -> None:
+        self.sent: list[tuple[bytes, tuple[Any, ...]]] = []
+        self.closed = False
+
+    def sendto(self, data: bytes, addr: tuple[Any, ...]) -> None:
+        self.sent.append((data, addr))
+
+    def close(self) -> None:
+        self.closed = True
+
+    def get_extra_info(self, name: str) -> Any:
+        return ("::", 50000, 0, 0) if name == "sockname" else None
+
+    def to(self, address: str) -> list[bytes]:
+        return [data for data, addr in self.sent if addr[0] == address]
+
+
+@pytest.fixture
+def transports() -> Generator[list[FakeTransport]]:
+    """Every socket the hub opens."""
+    opened: list[FakeTransport] = []
+
+    async def fake_open(hub: Any) -> FakeTransport:
+        transport = FakeTransport()
+        opened.append(transport)
+        return transport
+
+    with patch("custom_components.instant5g.push_hub.PushHub._async_open", fake_open):
+        yield opened

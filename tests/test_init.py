@@ -18,7 +18,10 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClien
 from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
 from custom_components.instant5g.const import CONF_SCAN_INTERVAL, DOMAIN
-from custom_components.instant5g.discovery import async_resolve_address
+from custom_components.instant5g.discovery import (
+    async_resolve_address,
+    async_resolve_addresses,
+)
 
 from .const import ADDRESS, DAY_STATUS, HOST_NAME, STALE_STATUS, STATUS_URL
 
@@ -103,3 +106,18 @@ async def test_resolve_address_not_found(hass: HomeAssistant) -> None:
     info.async_request = AsyncMock(return_value=False)
     with patch("custom_components.instant5g.discovery.AsyncServiceInfo", return_value=info):
         assert await async_resolve_address(hass, HOST_NAME) is None
+
+
+async def test_resolve_addresses_lists_all_ipv6_addresses(hass: HomeAssistant) -> None:
+    info = MagicMock()
+    info.async_request = AsyncMock(return_value=True)
+    info.parsed_addresses.return_value = ["fe80::1%3", ADDRESS, "FD12:3456:789A:1:0:0:0:43", "x"]
+    with patch("custom_components.instant5g.discovery.AsyncServiceInfo", return_value=info):
+        assert await async_resolve_addresses(hass, HOST_NAME) == [
+            "fe80::1",
+            ADDRESS,
+            "fd12:3456:789a:1::43",
+        ]
+    info.async_request = AsyncMock(return_value=False)
+    with patch("custom_components.instant5g.discovery.AsyncServiceInfo", return_value=info):
+        assert await async_resolve_addresses(hass, HOST_NAME) == []
