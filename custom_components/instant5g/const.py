@@ -26,6 +26,7 @@ CONF_ADDRESS: Final = "address"
 # The name the device was last seen under in mDNS: its base name or the SRP fallback name.
 CONF_MDNS_NAME: Final = "mdns_name"
 CONF_PAIRING_PAGE: Final = "pairing_page"
+DEFAULT_PAIRING_PAGE: Final = "https://www.wedosolar.com/update/"
 
 # The device pushes its values; status requests are only a silent safety net, with fixed
 # intervals (no setting). When reports stop, ask this often until they return (every

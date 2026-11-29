@@ -83,8 +83,8 @@ async def test_pairing_link_flow(hass: HomeAssistant, caplog: pytest.LogCaptureF
         result = await _open_pair_step(hass)
         assert result["type"] is FlowResultType.FORM
         assert result["step_id"] == "pair"
-        # No invented default address.
-        assert _default(result, "pairing_page") is None
+        # Pre-filled with the updater on the WeDoSolar site.
+        assert _default(result, "pairing_page") == "https://www.wedosolar.com/update/"
 
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"pairing_page": "https://pair.example.org"}

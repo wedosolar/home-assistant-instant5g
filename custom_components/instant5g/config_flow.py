@@ -23,6 +23,7 @@ from .const import (
     CONF_HOST_NAME,
     CONF_MDNS_NAME,
     CONF_PAIRING_PAGE,
+    DEFAULT_PAIRING_PAGE,
     DOMAIN,
     SERVICE_TYPE,
     base_host_name,
@@ -208,11 +209,7 @@ class Instant5GConfigFlow(ConfigFlow, domain=DOMAIN):
                 return await self.async_step_pair_link()
 
         last = (await store.async_load() or {}).get(CONF_PAIRING_PAGE)
-        field = (
-            vol.Required(CONF_PAIRING_PAGE, default=last)
-            if last
-            else vol.Required(CONF_PAIRING_PAGE)
-        )
+        field = vol.Required(CONF_PAIRING_PAGE, default=last or DEFAULT_PAIRING_PAGE)
         return self.async_show_form(
             step_id="pair", data_schema=vol.Schema({field: str}), errors=errors
         )
