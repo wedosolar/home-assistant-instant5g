@@ -19,6 +19,7 @@ from custom_components.instant5g.const import (
     CONF_MDNS_NAME,
     CONF_SCAN_INTERVAL,
     DOMAIN,
+    SETUP_PAGE_URL,
 )
 
 from .const import ADDRESS, DAY_STATUS, HOST_NAME, NEW_ADDRESS, STATUS_URL
@@ -202,6 +203,17 @@ async def _manual(hass: HomeAssistant, host: str) -> dict:
     return await hass.config_entries.flow.async_configure(result["flow_id"], {"host": host})
 
 
+async def test_manual_form_links_the_setup_page(hass: HomeAssistant) -> None:
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "manual"}
+    )
+    assert result["step_id"] == "manual"
+    assert result["description_placeholders"] == {"setup_page": SETUP_PAGE_URL}
+
+
 async def test_manual_by_name(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     aioclient_mock.get(STATUS_URL, json=DAY_STATUS)
     with patch(RESOLVE, AsyncMock(return_value=ADDRESS)) as resolve:
@@ -218,7 +230,8 @@ async def test_manual_by_name(hass: HomeAssistant, aioclient_mock: AiohttpClient
 async def test_manual_by_name_not_found(hass: HomeAssistant) -> None:
     with patch(RESOLVE, AsyncMock(return_value=None)):
         result = await _manual(hass, HOST_NAME)
-    assert result["errors"] == {"base": "cannot_connect"}
+    assert result["errors"] == {"base": "manual_cannot_connect"}
+    assert result["description_placeholders"] == {"setup_page": SETUP_PAGE_URL}
 
 
 async def test_manual_by_address_learns_name(
@@ -253,7 +266,7 @@ async def test_manual_invalid_host(hass: HomeAssistant, host: str) -> None:
 @pytest.mark.parametrize(
     ("reply", "error"),
     [
-        ({"exc": TimeoutError()}, "cannot_connect"),
+        ({"exc": TimeoutError()}, "manual_cannot_connect"),
         ({"status": 404}, "wrong_device"),
         ({"text": "<html>"}, "wrong_device"),
     ],

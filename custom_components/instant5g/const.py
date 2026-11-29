@@ -11,6 +11,9 @@ MODEL: Final = "Instant 5G"
 
 SERVICE_TYPE: Final = "_mbap._tcp.local."
 
+# The device's setup page (Bluetooth) shows its network name and IPv6 address.
+SETUP_PAGE_URL: Final = "https://wedosolar.com"
+
 CONF_HOST_NAME: Final = "host_name"
 CONF_ADDRESS: Final = "address"
 # The name the device was last seen under in mDNS: its base name or the SRP fallback name.

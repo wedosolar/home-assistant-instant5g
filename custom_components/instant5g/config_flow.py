@@ -30,6 +30,7 @@ from .const import (
     DOMAIN,
     MIN_SCAN_INTERVAL_S,
     SERVICE_TYPE,
+    SETUP_PAGE_URL,
     base_host_name,
     normalize_host_name,
 )
@@ -138,6 +139,9 @@ class Instant5GConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             error = await self._async_manual(user_input[CONF_HOST])
+            if error == "cannot_connect":
+                # Entered by hand: point to where the name and address can be looked up.
+                error = "manual_cannot_connect"
             if error is None:
                 await self.async_set_unique_id(self._host_name)
                 self._abort_if_unique_id_configured(
@@ -148,6 +152,7 @@ class Instant5GConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="manual",
             data_schema=vol.Schema({vol.Required(CONF_HOST): str}),
+            description_placeholders={"setup_page": SETUP_PAGE_URL},
             errors=errors,
         )
 

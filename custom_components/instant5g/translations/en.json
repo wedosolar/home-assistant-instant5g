@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "WeDoSolar Instant 5G",
-        "description": "Devices on your Thread network are found automatically. Use this only if yours was not found.",
+        "description": "Devices on your Thread network are found automatically once Home Assistant has been restarted after installing this integration. They appear under Settings > Devices & services > Discovered, where you confirm them. Use this only if yours was not found.",
         "menu_options": {
           "manual": "Add a device by name or address",
           "pair": "Connect Instant 5G to my Thread network"
@@ -12,7 +12,7 @@
       },
       "manual": {
         "title": "Add a device",
-        "description": "Enter the device name (wds-…) or its IPv6 address. The device must be on: it switches off at night.",
+        "description": "Enter the device's network name (wds-…) or its IPv6 address. You find both on the device's setup page: [wedosolar.com]({setup_page}) → connect to the device over Bluetooth. The device must be on: it switches off at night.",
         "data": {
           "host": "Name or IPv6 address"
         },
@@ -41,6 +41,7 @@
     },
     "error": {
       "cannot_connect": "The device does not answer. It switches off at night: try again in daylight.",
+      "manual_cannot_connect": "The device does not answer. It switches off at night: try again in daylight. Check the name or address on the device's setup page: [wedosolar.com]({setup_page}).",
       "wrong_device": "Something answered, but it is not an Instant 5G device.",
       "invalid_host": "Enter a name like wds-1a2b3c4d or an IPv6 address.",
       "no_name": "The device has no name on the Thread network yet. Try again in a few minutes.",

@@ -107,3 +107,28 @@ def test_every_enum_option_is_translated() -> None:
                 continue
             states = strings[description.key]["state"]
             assert set(states) == set(description.options), (lang, description.key)
+
+
+def test_setup_page_link() -> None:
+    from custom_components.instant5g.const import SETUP_PAGE_URL
+
+    assert SETUP_PAGE_URL == "https://wedosolar.com"
+    for lang in ("en", "de"):
+        strings = _load(PKG / "translations" / f"{lang}.json")["config"]
+        for text in (
+            strings["step"]["manual"]["description"],
+            strings["error"]["manual_cannot_connect"],
+        ):
+            # A markdown link whose target is the placeholder, never a raw URL.
+            assert "]({setup_page})" in text, (lang, text)
+
+
+def test_no_raw_urls_in_translations() -> None:
+    for path in [PKG / "strings.json", *(PKG / "translations").glob("*.json")]:
+        assert not re.search(r"https?://[\w.-]+\.\w", path.read_text(encoding="utf-8")), path
+
+
+def test_menu_explains_restart_and_discovered() -> None:
+    en = _load(PKG / "strings.json")["config"]["step"]["user"]["description"]
+    assert "restart" in en.lower()
+    assert "Discovered" in en

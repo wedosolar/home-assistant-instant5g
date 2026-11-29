@@ -40,14 +40,13 @@ Also:
   reports by itself when the power changes noticeably, at once when the inverter state or a
   fault changes, and otherwise every few minutes. This is quick and causes far less radio
   traffic than polling.
-- **When push stops working: polling** at the interval set in the
-  options (30 seconds by default). If reports stop (the device does not answer a renewal,
-  or nothing arrives for 5½ minutes), Home Assistant polls again at once and keeps trying
-  to subscribe every 5 minutes; it returns to push with the next report. You do not need to do
-  anything.
+- **When push stops working: polling** at the interval set in the options. If reports stop
+  (the device does not answer a renewal, or nothing arrives for a while), Home Assistant
+  polls again at once and keeps trying to subscribe; it returns to push with the next
+  report. You do not need to do anything.
 
-Each device accepts two subscribers at a time. If a third (another Home Assistant, a test
-tool) subscribes, one is displaced: Home Assistant then simply polls until its next
+Each device accepts only a few subscribers at a time. If others (another Home Assistant, a
+test tool) subscribe, one may be displaced: Home Assistant then simply polls until its next
 subscription.
 
 ### Per-input energy is an estimate
@@ -82,11 +81,10 @@ again in the morning. During the night all its entities are **unavailable**. Tha
 normal, not an error: nothing is logged as an error and no repair is raised. The energy
 statistics continue in the morning where they stopped.
 
-While the device is away, Home Assistant asks it less often (up to every 10 minutes) and
-returns to the normal interval as soon as it answers. With push, the
-missing reports in the evening are expected too; Home Assistant keeps sending a small
-subscribe message every 5 minutes, and in the morning the restarted device answers it and
-the values are back.
+While the device is away, Home Assistant asks it less often and returns to the normal
+interval as soon as it answers. With push, the missing reports in the evening are expected
+too; Home Assistant keeps sending a small subscribe message now and then, and in the
+morning the restarted device answers it and the values are back.
 
 ## Requirements
 
@@ -130,14 +128,17 @@ Home Assistant configuration (create it if needed), then restart Home Assistant.
 
 ## Setup
 
-Devices on your Thread network are **found automatically**: Settings > Devices & services
-shows "Discovered: wds-…". Click **Add**. Do this in daylight: the device must be on.
+**Restart Home Assistant after installing** the integration: discovery only starts after
+the restart. Devices on your Thread network are then **found automatically** and appear
+under Settings > Devices & services > **Discovered** (`wds-…`). Click **Add** to confirm
+each one. Do this in daylight: the device must be on.
 
-If yours is not found: **Add integration** > *WeDoSolar Instant 5G* > *Add a device by name
-or address*, and enter its name (`wds-…`) or its IPv6 address.
+If yours is not found (discovery does not work on every network): **Add integration** >
+*WeDoSolar Instant 5G* > *Add a device by name or address*, and enter its network name
+(`wds-…`) or its IPv6 address. You find both on the device's setup page: open
+[wedosolar.com](https://wedosolar.com) and connect to the device over Bluetooth.
 
-**Options** (on the integration's page): the poll interval, 30 seconds by default, at least
-10. It applies when push is not available (see "How updates arrive"). Each request costs the
+**Options** (on the integration's page): the poll interval. It applies when push is not available (see "How updates arrive"). Each request costs the
 device a little radio traffic, and its flash memory a tiny bit of wear, so shorter is not
 better.
 
@@ -161,9 +162,10 @@ Thread). It does not change anything on the device by itself.
 ## Troubleshooting
 
 - **"The device does not answer"**: it is probably night, or very early. Try in daylight.
-- **Not discovered**: check that your Thread border router is on and that the device has
-  joined your Thread network. On networks where mDNS does not reach Home Assistant, add it
-  by name or IPv6 address.
+- **Not discovered**: restart Home Assistant once after installing the integration. Check
+  that your Thread border router is on and that the device has joined your Thread network.
+  On networks where mDNS does not reach Home Assistant, add it by name or IPv6 address (see
+  "Setup" for where to find them).
 - **"This is not an Instant 5G device"**: the address belongs to something else, or the
   device's address changed. Use the name (`wds-…`) instead of the address.
 - **Unavailable in daylight**: the inverter may not get enough sun yet, or it is not answering
