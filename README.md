@@ -110,7 +110,11 @@ connect it.
 3. Under **GitHub link**, enter `https://github.com/wedosolar/home-assistant-instant5g` and
    select **Add**. If you are asked for the type, choose **Integration** and select **Add**
    again.
-4. Install **WeDoSolar Instant 5G**, then restart Home Assistant.
+4. Install **WeDoSolar Instant 5G**.
+5. **Restart Home Assistant.** Without the restart nothing is found. Home Assistant reminds
+   you with a **Restart required** entry under **Settings** > **System** > **Repairs**,
+   which can also do the restart for you. The same applies after every update of the
+   integration.
 
 If you installed it with HACS before 2026.11, there is nothing to do: the Marketplace takes
 over your HACS installations, and updates keep coming.
@@ -162,7 +166,8 @@ Thread). It does not change anything on the device by itself.
 ## Troubleshooting
 
 - **"The device does not answer"**: it is probably night, or very early. Try in daylight.
-- **Not discovered**: restart Home Assistant once after installing the integration. Check
+- **Not discovered**: restart Home Assistant once after installing the integration (see
+  **Settings** > **System** > **Repairs** for the **Restart required** entry). Check
   that your Thread border router is on and that the device has joined your Thread network.
   On networks where mDNS does not reach Home Assistant, add it by name or IPv6 address (see
   "Setup" for where to find them).
