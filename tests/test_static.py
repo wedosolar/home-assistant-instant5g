@@ -61,7 +61,7 @@ def test_manifest() -> None:
     manifest = _load(PKG / "manifest.json")
     assert manifest["domain"] == "instant5g"
     assert manifest["name"] == "WeDoSolar Instant 5G"
-    assert manifest["iot_class"] == "local_polling"
+    assert manifest["iot_class"] == "local_push"
     assert manifest["integration_type"] == "device"
     assert manifest["config_flow"] is True
     assert manifest["version"] == "0.2.0"
@@ -107,6 +107,11 @@ def test_every_enum_option_is_translated() -> None:
                 continue
             states = strings[description.key]["state"]
             assert set(states) == set(description.options), (lang, description.key)
+
+
+def test_no_options_strings() -> None:
+    for path in [PKG / "strings.json", *(PKG / "translations").glob("*.json")]:
+        assert "options" not in _load(path), path
 
 
 def test_setup_page_link() -> None:

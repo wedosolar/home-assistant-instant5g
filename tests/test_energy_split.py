@@ -99,8 +99,7 @@ def test_from_dict_tolerates_missing_or_bad_values() -> None:
 
 @pytest.mark.parametrize("scale", [0.1, 10.0])
 def test_unaffected_by_a_common_scale_error(scale: float) -> None:
-    # The PV current unit (0.1 A or 0.01 A) is unconfirmed: per-input power may be 10x off.
-    # Both inputs share the formula, so only their ratio matters, and it is unchanged.
+    # Only the ratio of the inputs matters, so a scale common to both changes nothing.
     split = EnergySplit(baseline_kwh=100.0, input1_kwh=1.0, input2_kwh=2.0)
     right = apportion(split, 100.7, 45.1, 27.0)
     scaled = apportion(split, 100.7, 45.1 * scale, 27.0 * scale)

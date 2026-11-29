@@ -25,14 +25,13 @@ CONF_HOST_NAME: Final = "host_name"
 CONF_ADDRESS: Final = "address"
 # The name the device was last seen under in mDNS: its base name or the SRP fallback name.
 CONF_MDNS_NAME: Final = "mdns_name"
-CONF_SCAN_INTERVAL: Final = "scan_interval"
 CONF_PAIRING_PAGE: Final = "pairing_page"
 
-# Every poll costs the device radio frames, and every ~1,000 frames one small
-# flash write: poll gently.
-DEFAULT_SCAN_INTERVAL_S: Final = 30
-MIN_SCAN_INTERVAL_S: Final = 10
-# While push reports arrive (firmware 2.0.5), a slow poll still refreshes what reports
+# The device pushes its values; status requests are only a silent safety net, with fixed
+# intervals (no setting). When reports stop, ask this often until they return (every
+# request costs the device radio frames, so not more often).
+FALLBACK_POLL_S: Final = 30
+# While push reports arrive, a slow poll still refreshes what reports
 # do not carry (firmware versions, Thread role) and checks the device as a whole.
 SAFETY_POLL_S: Final = 900
 # Unreachable (normally: night) polls back off up to this.

@@ -17,7 +17,6 @@ from custom_components.instant5g.const import (
     CONF_ADDRESS,
     CONF_HOST_NAME,
     CONF_MDNS_NAME,
-    CONF_SCAN_INTERVAL,
     DOMAIN,
     MAX_BACKOFF_S,
 )
@@ -42,7 +41,7 @@ def entry(hass: HomeAssistant) -> MockConfigEntry:
         domain=DOMAIN,
         unique_id=HOST_NAME,
         data={CONF_HOST_NAME: HOST_NAME, CONF_ADDRESS: ADDRESS},
-        options={CONF_SCAN_INTERVAL: 30},
+        options={"scan_interval": 120},  # an old stored option: ignored
     )
     entry.add_to_hass(hass)
     return entry
@@ -152,9 +151,9 @@ async def test_energy_split_accumulates_and_skips_stale(
 
     for reply in (
         status(energy_kwh=100.0),  # baseline
-        status(energy_kwh=100.3, pv1_v=30.0, pv1_a=2.0, pv2_v=30.0, pv2_a=1.0),
+        status(energy_kwh=100.3, pv1_w=60.0, pv2_w=30.0),
         {**STALE_STATUS, "energy_kwh": 0.0},  # must not count as a reset
-        status(energy_kwh=100.6, pv1_v=30.0, pv1_a=1.0, pv2_v=30.0, pv2_a=1.0),
+        status(energy_kwh=100.6, pv1_w=30.0, pv2_w=30.0),
     ):
         aioclient_mock.clear_requests()
         aioclient_mock.get(STATUS_URL, json=reply)
@@ -177,7 +176,7 @@ async def test_energy_split_is_restored(
         coordinator = _coordinator(hass, entry)
         await coordinator.async_load()
 
-    aioclient_mock.get(STATUS_URL, json=status(energy_kwh=100.2, pv1_a=0.1, pv2_a=0.1))
+    aioclient_mock.get(STATUS_URL, json=status(energy_kwh=100.2, pv1_w=3.0, pv2_w=3.0))
     await coordinator.async_refresh()
     assert coordinator.data.split.input1_kwh == pytest.approx(5.1)
     assert coordinator.data.split.input2_kwh == pytest.approx(6.1)
@@ -204,7 +203,7 @@ async def test_reresolves_by_the_advertised_fallback_name(
         domain=DOMAIN,
         unique_id=HOST_NAME,
         data={CONF_HOST_NAME: HOST_NAME, CONF_ADDRESS: ADDRESS, CONF_MDNS_NAME: fallback},
-        options={CONF_SCAN_INTERVAL: 30},
+        options={"scan_interval": 120},  # an old stored option: ignored
     )
     entry.add_to_hass(hass)
     # 403: the address now belongs to something else.

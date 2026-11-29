@@ -1,4 +1,4 @@
-"""Config flow: zeroconf, manual, options."""
+"""Config flow: zeroconf, manual; no options."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType, InvalidData
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
@@ -17,7 +17,6 @@ from custom_components.instant5g.const import (
     CONF_ADDRESS,
     CONF_HOST_NAME,
     CONF_MDNS_NAME,
-    CONF_SCAN_INTERVAL,
     DOMAIN,
     SETUP_PAGE_URL,
 )
@@ -71,7 +70,7 @@ async def test_zeroconf_confirm_creates_entry(
         CONF_ADDRESS: ADDRESS,
         CONF_MDNS_NAME: HOST_NAME,
     }
-    assert result["options"] == {CONF_SCAN_INTERVAL: 30}
+    assert result["options"] == {}
     assert result["result"].unique_id == HOST_NAME
     # Validation is one request, with the address literal as Host.
     assert aioclient_mock.call_count == 1
@@ -294,24 +293,11 @@ async def test_manual_duplicate(hass: HomeAssistant, aioclient_mock: AiohttpClie
     assert entry.data[CONF_ADDRESS] == ADDRESS
 
 
-async def test_options_poll_interval(hass: HomeAssistant) -> None:
+async def test_no_options_flow(hass: HomeAssistant) -> None:
     entry = MockConfigEntry(
         domain=DOMAIN,
         unique_id=HOST_NAME,
         data={CONF_HOST_NAME: HOST_NAME, CONF_ADDRESS: ADDRESS},
-        options={CONF_SCAN_INTERVAL: 30},
     )
     entry.add_to_hass(hass)
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    assert result["type"] is FlowResultType.FORM
-
-    with pytest.raises(InvalidData, match="scan_interval"):
-        await hass.config_entries.options.async_configure(
-            result["flow_id"], {CONF_SCAN_INTERVAL: 5}
-        )
-
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {CONF_SCAN_INTERVAL: 60}
-    )
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {CONF_SCAN_INTERVAL: 60}
+    assert not entry.supports_options

@@ -36,8 +36,8 @@ def test_day_response() -> None:
     assert st.raw == DAY_STATUS
 
 
-def test_input_power_is_the_devices_own_when_present() -> None:
-    # Firmware 2.0.5 sends pv1_w/pv2_w (its BTHome value); preferred over V x A.
+def test_input_power_is_the_devices_own() -> None:
+    # pv1_w/pv2_w (the BTHome values); never derived from voltage x current.
     st = Status.from_json(
         status(pv1_v=30.1, pv1_a=1.5, pv2_v=30.0, pv2_a=0.9, pv1_w=4.5, pv2_w=0.0)
     )
@@ -45,21 +45,10 @@ def test_input_power_is_the_devices_own_when_present() -> None:
     assert st.input2_power_w == 0.0
 
 
-def test_input_power_falls_back_per_input_on_wrong_type() -> None:
-    st = Status.from_json(status(pv1_v=30.0, pv1_a=1.5, pv1_w="4.5"))
-    assert st.input1_power_w == 45.0
-
-
-def test_input_power_is_voltage_times_current() -> None:
-    st = Status.from_json(status(pv1_v=30.0, pv1_a=1.5, pv2_v=20.4, pv2_a=0.1))
-    assert st.input1_power_w == 45.0
-    assert st.input2_power_w == 2.0
-
-
-def test_input_power_unknown_when_a_value_is_missing() -> None:
-    data = dict(DAY_STATUS)
-    del data["pv2_a"]
-    assert Status.from_json(data).input2_power_w is None
+@pytest.mark.parametrize("value", [None, "4.5", True])
+def test_input_power_unknown_without_the_devices_value(value: object) -> None:
+    data = status(pv1_v=30.0, pv1_a=0.15, pv1_w=value)
+    assert Status.from_json(data).input1_power_w is None
 
 
 def test_night_response() -> None:
@@ -143,8 +132,8 @@ def test_with_report_updates_values_and_keeps_metadata() -> None:
     assert st.input1_power_w == pytest.approx(45.1)
     assert st.input2_power_w == pytest.approx(27.0)
     assert st.pv1_v == pytest.approx(30.1)
-    assert st.pv1_a == pytest.approx(1.5)
-    assert st.pv2_a == pytest.approx(0.9)
+    assert st.pv1_a == pytest.approx(0.15)
+    assert st.pv2_a == pytest.approx(0.09)
     assert st.energy_kwh == pytest.approx(9876.5)
     assert st.state is InverterState.RUNNING
     assert st.fault == 0x20

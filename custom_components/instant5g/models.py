@@ -113,12 +113,6 @@ def _bool(data: dict[str, Any], key: str) -> bool | None:
     return value if isinstance(value, bool) else None
 
 
-def _product(a: float | None, b: float | None) -> float | None:
-    if a is None or b is None:
-        return None
-    return round(a * b, 1)
-
-
 @dataclass(frozen=True)
 class Status:
     """One status answer."""
@@ -204,13 +198,13 @@ class Status:
 
     @property
     def input1_power_w(self) -> float | None:
-        """Input 1 (PV1) power: the device's own (2.0.5), else voltage times current."""
-        return self.pv1_w if self.pv1_w is not None else _product(self.pv1_v, self.pv1_a)
+        """Input 1 (PV1) power: the device's own value."""
+        return self.pv1_w
 
     @property
     def input2_power_w(self) -> float | None:
-        """Input 2 (PV2) power: the device's own (2.0.5), else voltage times current."""
-        return self.pv2_w if self.pv2_w is not None else _product(self.pv2_v, self.pv2_a)
+        """Input 2 (PV2) power: the device's own value."""
+        return self.pv2_w
 
     @property
     def problem(self) -> bool | None:

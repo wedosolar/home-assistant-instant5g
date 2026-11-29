@@ -1,4 +1,4 @@
-"""Setup, unload, removal, options reload, diagnostics, address resolution."""
+"""Setup, unload, removal, diagnostics, address resolution."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from pytest_homeassistant_custom_component.components.diagnostics import (
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
-from custom_components.instant5g.const import CONF_SCAN_INTERVAL, DOMAIN
+from custom_components.instant5g.const import DOMAIN, FALLBACK_POLL_S
 from custom_components.instant5g.discovery import (
     async_resolve_address,
     async_resolve_addresses,
@@ -58,13 +58,12 @@ async def test_remove_deletes_saved_split(
     remove.assert_awaited_once()
 
 
-async def test_options_change_reloads_with_new_interval(
+async def test_stored_poll_interval_option_is_ignored(
     hass: HomeAssistant, setup_entry: MockConfigEntry
 ) -> None:
-    result = await hass.config_entries.options.async_init(setup_entry.entry_id)
-    await hass.config_entries.options.async_configure(result["flow_id"], {CONF_SCAN_INTERVAL: 120})
-    await hass.async_block_till_done()
-    assert setup_entry.runtime_data.update_interval == timedelta(seconds=120)
+    # setup_entry carries {"scan_interval": 120} from an earlier build.
+    assert setup_entry.state is ConfigEntryState.LOADED
+    assert setup_entry.runtime_data.update_interval == timedelta(seconds=FALLBACK_POLL_S)
 
 
 async def test_inverter_version_kept_while_stale(
@@ -86,7 +85,7 @@ async def test_diagnostics(
 ) -> None:
     diag = await get_diagnostics_for_config_entry(hass, hass_client, setup_entry)
     assert diag["entry"]["data"] == {"host_name": HOST_NAME, "address": ADDRESS}
-    assert diag["entry"]["options"] == {CONF_SCAN_INTERVAL: 30}
+    assert diag["entry"]["options"] == {"scan_interval": 120}
     assert diag["status"] == DAY_STATUS
     assert diag["energy_split"]["baseline_kwh"] == 562.3
     assert diag["poll_interval_s"] == 30

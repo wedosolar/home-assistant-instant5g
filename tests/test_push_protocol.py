@@ -44,9 +44,9 @@ def test_decode_golden_vector() -> None:
     assert report.pv2_w == pytest.approx(27.0)
     assert report.pv1_v == pytest.approx(30.1)
     assert report.pv2_v == pytest.approx(30.0)
-    # Register unit 15 and 9, shown like /api/status pv1_a (register map: 0.1 A).
-    assert report.pv1_a == pytest.approx(1.5)
-    assert report.pv2_a == pytest.approx(0.9)
+    # Raw 15 and 9 in the register unit, 0.01 A.
+    assert report.pv1_a == pytest.approx(0.15)
+    assert report.pv2_a == pytest.approx(0.09)
     assert report.energy_kwh == pytest.approx(9876.5)
     assert report.state == 3
     assert report.fault == 0x20

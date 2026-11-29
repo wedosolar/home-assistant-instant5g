@@ -69,6 +69,7 @@ def _electric(
     device_class: SensorDeviceClass,
     unit: str,
     value_fn: Callable[[Instant5GData], float | None],
+    precision: int,
 ) -> Instant5GSensorDescription:
     return Instant5GSensorDescription(
         key=key,
@@ -76,7 +77,7 @@ def _electric(
         device_class=device_class,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=unit,
-        suggested_display_precision=1,
+        suggested_display_precision=precision,
         entity_registry_enabled_default=False,
         value_fn=value_fn,
     )
@@ -96,24 +97,28 @@ SENSORS: tuple[Instant5GSensorDescription, ...] = (
         SensorDeviceClass.VOLTAGE,
         UnitOfElectricPotential.VOLT,
         lambda d: d.status.pv1_v,
+        1,
     ),
     _electric(
         "input_1_current",
         SensorDeviceClass.CURRENT,
         UnitOfElectricCurrent.AMPERE,
-        lambda d: d.status.pv1_a,
+        lambda d: d.status.pv1_a,  # A, as the device gives it (0.01 A steps)
+        2,
     ),
     _electric(
         "input_2_voltage",
         SensorDeviceClass.VOLTAGE,
         UnitOfElectricPotential.VOLT,
         lambda d: d.status.pv2_v,
+        1,
     ),
     _electric(
         "input_2_current",
         SensorDeviceClass.CURRENT,
         UnitOfElectricCurrent.AMPERE,
         lambda d: d.status.pv2_a,
+        2,
     ),
     Instant5GSensorDescription(
         key="inverter_state",

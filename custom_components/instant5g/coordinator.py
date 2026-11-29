@@ -1,14 +1,14 @@
-"""Keeps one device's data current: push reports where the firmware has them, polls.
+"""Keeps one device's data current: the device pushes reports (push.py).
+
+Status requests are a silent safety net with fixed intervals: the first one at
+setup (it says where reports come from), a slow one while reports arrive
+(SAFETY_POLL_S) for what they do not carry, and FALLBACK_POLL_S while they do
+not (silence, an unanswered renewal, night); subscribing goes on meanwhile.
 
 The device runs on solar power and switches off every night. Being unreachable
 is therefore normal: it is returned as data (status None), not raised, so Home
-Assistant logs no errors and the entities become unavailable. Polls back off
-while the device is away and return to the configured interval when it answers.
-
-Firmware 2.0.5 and later push reports (push.py). While they arrive, polling
-drops to a slow safety poll (SAFETY_POLL_S) for what the reports do not carry;
-when they stop (silence, an unanswered renewal, night) polling takes over again
-at once and subscribing goes on every 5 minutes.
+Assistant logs no errors and the entities become unavailable. Requests back off
+while the device is away.
 """
 
 from __future__ import annotations
@@ -29,9 +29,8 @@ from .api import Instant5GClient, Instant5GError, pick_address
 from .const import (
     CONF_ADDRESS,
     CONF_MDNS_NAME,
-    CONF_SCAN_INTERVAL,
-    DEFAULT_SCAN_INTERVAL_S,
     DOMAIN,
+    FALLBACK_POLL_S,
     MAX_BACKOFF_S,
     RERESOLVE_AFTER_FAILURES,
     SAFETY_POLL_S,
@@ -84,9 +83,8 @@ class Instant5GCoordinator(DataUpdateCoordinator[Instant5GData]):
         resolver: Resolver,
     ) -> None:
         """Set up polling for one device."""
-        self._base_interval = timedelta(
-            seconds=entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL_S)
-        )
+        # Fixed: an option stored by an earlier build is ignored.
+        self._base_interval = timedelta(seconds=FALLBACK_POLL_S)
         super().__init__(
             hass,
             _LOGGER,
@@ -136,7 +134,7 @@ class Instant5GCoordinator(DataUpdateCoordinator[Instant5GData]):
         return self._push is not None and self._push.healthy
 
     def _interval(self) -> timedelta:
-        """Poll interval while the device answers."""
+        """Status request interval while the device answers."""
         return timedelta(seconds=SAFETY_POLL_S) if self._push_healthy else self._base_interval
 
     async def _async_update_push(self, status: Status) -> None:
@@ -196,7 +194,7 @@ class Instant5GCoordinator(DataUpdateCoordinator[Instant5GData]):
 
     @callback
     def push_lost(self) -> None:
-        """Reports stopped: poll now, and at the configured interval from then on."""
+        """Reports stopped: request the status now, and every FALLBACK_POLL_S from then on."""
         self.hass.async_create_task(self.async_request_refresh())
 
     def push_diagnostics(self) -> dict[str, Any]:

@@ -55,19 +55,6 @@
       "pairing_link_done": "Das Gerät erscheint hier, sobald es dem Thread-Netz beigetreten ist."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Optionen",
-        "data": {
-          "scan_interval": "Abfrageintervall (Sekunden)"
-        },
-        "data_description": {
-          "scan_interval": "Wie oft Home Assistant das Gerät abfragt. Kürzer bedeutet mehr Funkverkehr für das Gerät. Mindestens 10."
-        }
-      }
-    }
-  },
   "entity": {
     "binary_sensor": {
       "inverter_fault": {

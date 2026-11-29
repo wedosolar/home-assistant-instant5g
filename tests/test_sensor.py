@@ -53,8 +53,8 @@ async def test_energy_channels(hass: HomeAssistant, setup_entry: MockConfigEntry
 
     assert hass.states.get(f"{P}_total_power").state == "0.2"
     assert hass.states.get(f"{P}_total_energy").state == "562.3"
-    assert hass.states.get(f"{P}_input_1_power").state == "4.1"  # 20.4 V x 0.2 A
-    assert hass.states.get(f"{P}_input_2_power").state == "2.0"  # 20.4 V x 0.1 A
+    assert hass.states.get(f"{P}_input_1_power").state == "0.4"  # the device's own pv1_w
+    assert hass.states.get(f"{P}_input_2_power").state == "0.2"
     # Counting starts when the device is added.
     assert hass.states.get(f"{P}_input_1_energy").state == "0.0"
     assert hass.states.get(f"{P}_input_2_energy").state == "0.0"
@@ -108,7 +108,7 @@ async def test_energy_split_grows_with_total(
         hass,
         aioclient_mock,
         freezer,
-        status(energy_kwh=562.7, pv1_v=30.0, pv1_a=3.0, pv2_v=30.0, pv2_a=1.0),
+        status(energy_kwh=562.7, pv1_w=90.0, pv2_w=30.0),
     )
     assert float(hass.states.get(f"{P}_input_1_energy").state) == pytest.approx(0.3)
     assert float(hass.states.get(f"{P}_input_2_energy").state) == pytest.approx(0.1)
@@ -152,8 +152,11 @@ async def test_diagnostic_sensors(
     assert hass.states.get(f"{P}_thread_role").state == "child"
     assert hass.states.get(f"{P}_data_age").state == "0"
     assert hass.states.get(f"{P}_input_1_voltage").state == "20.4"
+    # The status current as given, in A, shown with 2 decimals.
     assert hass.states.get(f"{P}_input_1_current").state == "0.2"
     assert hass.states.get(f"{P}_input_2_current").state == "0.1"
+    entity = er.async_get(hass).async_get(f"{P}_input_1_current")
+    assert entity.options["sensor"]["suggested_display_precision"] == 2
 
     # Device on, inverter silent: the state says so; values are not trusted.
     await _poll(hass, aioclient_mock, freezer, STALE_STATUS)

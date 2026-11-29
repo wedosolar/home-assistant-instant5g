@@ -14,7 +14,6 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClien
 from custom_components.instant5g.const import (
     CONF_ADDRESS,
     CONF_HOST_NAME,
-    CONF_SCAN_INTERVAL,
     DOMAIN,
 )
 
@@ -50,7 +49,8 @@ def entry(hass: HomeAssistant) -> MockConfigEntry:
         title=HOST_NAME,
         unique_id=HOST_NAME,
         data={CONF_HOST_NAME: HOST_NAME, CONF_ADDRESS: ADDRESS},
-        options={CONF_SCAN_INTERVAL: 30},
+        # Left over from an earlier build with a poll-interval option: must be ignored.
+        options={"scan_interval": 120},
     )
     entry.add_to_hass(hass)
     return entry

@@ -8,12 +8,10 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.config_entries import (
-    ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
-    OptionsFlowWithReload,
 )
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
@@ -25,10 +23,7 @@ from .const import (
     CONF_HOST_NAME,
     CONF_MDNS_NAME,
     CONF_PAIRING_PAGE,
-    CONF_SCAN_INTERVAL,
-    DEFAULT_SCAN_INTERVAL_S,
     DOMAIN,
-    MIN_SCAN_INTERVAL_S,
     SERVICE_TYPE,
     base_host_name,
     normalize_host_name,
@@ -40,7 +35,6 @@ from .pairing import build_pairing_link, normalize_pairing_page
 _LOGGER = logging.getLogger(__name__)
 
 CONF_HOST = "host"
-MAX_SCAN_INTERVAL_S = 3600
 
 
 def _pairing_store(hass: HomeAssistant) -> Store[dict[str, str]]:
@@ -81,12 +75,6 @@ class Instant5GConfigFlow(ConfigFlow, domain=DOMAIN):
         self._mdns_name: str | None = None
         self._address: str | None = None
         self._link: str | None = None
-
-    @staticmethod
-    @callback
-    def async_get_options_flow(config_entry: ConfigEntry) -> Instant5GOptionsFlow:
-        """Poll interval."""
-        return Instant5GOptionsFlow()
 
     # --- Discovery ---
 
@@ -198,7 +186,6 @@ class Instant5GConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_ADDRESS: self._address,
                 CONF_MDNS_NAME: self._mdns_name,
             },
-            options={CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL_S},
         )
 
     # --- Pairing link (device not on Thread yet) ---
@@ -248,24 +235,3 @@ class Instant5GConfigFlow(ConfigFlow, domain=DOMAIN):
         except NoURLAvailableError:
             return None
         return f"{base}/config/integrations/integration/{DOMAIN}"
-
-
-class Instant5GOptionsFlow(OptionsFlowWithReload):
-    """Poll interval only: this integration changes nothing on the device."""
-
-    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Edit the poll interval."""
-        if user_input is not None:
-            return self.async_create_entry(data=user_input)
-        current = self.config_entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL_S)
-        return self.async_show_form(
-            step_id="init",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_SCAN_INTERVAL, default=current): vol.All(
-                        vol.Coerce(int),
-                        vol.Range(min=MIN_SCAN_INTERVAL_S, max=MAX_SCAN_INTERVAL_S),
-                    )
-                }
-            ),
-        )

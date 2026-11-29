@@ -1,4 +1,4 @@
-"""Push reports over Thread (firmware 2.0.5 and later): datagrams and the subscription rules.
+"""Push reports over Thread: datagrams and the subscription rules.
 
 No I/O here (see push_hub.py). The device's description of the protocol is the
 firmware's src/push.h; its golden vector is in tests/test_push_protocol.py.
@@ -58,7 +58,7 @@ class Reason(IntEnum):
 
 @dataclass(frozen=True)
 class Report:
-    """One report, in the units of GET /api/status (W, V, kWh; current as pv1_a)."""
+    """One report, in W, V, A and kWh."""
 
     reason: Reason
     seq: int
@@ -129,9 +129,9 @@ def decode_report(data: bytes) -> Report | None:
         pv2_w=pv2_w / 10,
         pv1_v=pv1_v / 10,
         pv2_v=pv2_v / 10,
-        # Register unit; /api/status shows it divided by 10 (pv1_a), so does this.
-        pv1_a=pv1_a / 10,
-        pv2_a=pv2_a / 10,
+        # The inverter register's unit is 0.01 A.
+        pv1_a=pv1_a / 100,
+        pv2_a=pv2_a / 100,
         energy_kwh=energy / 10,
         state=-1 if state == _STATE_UNKNOWN else state,
         fault=fault,

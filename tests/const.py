@@ -17,6 +17,9 @@ DAY_STATUS: dict[str, Any] = {
     "pv1_a": 0.2,
     "pv2_v": 20.4,
     "pv2_a": 0.1,
+    # The device's own per-input power (supported firmware always sends it).
+    "pv1_w": 0.4,
+    "pv2_w": 0.2,
     "energy_kwh": 562.3,
     "fault": 0,
     "stale": False,
@@ -44,6 +47,8 @@ STALE_STATUS: dict[str, Any] = {
     "pv1_a": 0.0,
     "pv2_v": 0.0,
     "pv2_a": 0.0,
+    "pv1_w": 0.0,
+    "pv2_w": 0.0,
     "energy_kwh": 0.0,
     "stale": True,
     "age_s": None,
