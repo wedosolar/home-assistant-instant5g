@@ -132,3 +132,24 @@ def test_menu_explains_restart_and_discovered() -> None:
     en = _load(PKG / "strings.json")["config"]["step"]["user"]["description"]
     assert "restart" in en.lower()
     assert "Discovered" in en
+
+
+def _png_size(path: Path) -> tuple[int, int]:
+    import struct
+
+    data = path.read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", path
+    assert data[12:16] == b"IHDR", path
+    return struct.unpack(">II", data[16:24])
+
+
+def test_brand_images() -> None:
+    # Home Assistant 2026.3+: a custom integration ships its own brand images in brand/;
+    # icon 256x256, @2x 512x512 (a missing logo uses the icon, a missing dark_ variant the
+    # light one).
+    brand = PKG / "brand"
+    assert _png_size(brand / "icon.png") == (256, 256)
+    assert _png_size(brand / "icon@2x.png") == (512, 512)
+    assert {p.name for p in brand.iterdir()} == {"icon.png", "icon@2x.png"}
+    for path in brand.iterdir():
+        assert path.stat().st_size < 20_000, path  # web-sized, no metadata bloat
