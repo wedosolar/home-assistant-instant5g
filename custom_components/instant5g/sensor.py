@@ -78,7 +78,6 @@ def _electric(
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=unit,
         suggested_display_precision=precision,
-        entity_registry_enabled_default=False,
         value_fn=value_fn,
     )
 

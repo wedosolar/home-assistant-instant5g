@@ -31,10 +31,6 @@ ENERGY_CHANNELS = {
 }
 
 DISABLED = {
-    f"{P}_input_1_voltage",
-    f"{P}_input_1_current",
-    f"{P}_input_2_voltage",
-    f"{P}_input_2_current",
     f"{P}_inverter_state",
     f"{P}_thread_role",
     f"{P}_data_age",

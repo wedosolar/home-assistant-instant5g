@@ -59,11 +59,11 @@ type **Integration**. By hand: copy `custom_components/instant5g` into your
 
 ## What you get
 
-| | Power | Energy |
-|---|---|---|
-| Input 1 | Input 1 power | Input 1 energy (estimate) |
-| Input 2 | Input 2 power | Input 2 energy (estimate) |
-| Total | Total power | Total energy (the inverter's own counter) |
+| | Power | Energy | Voltage, current |
+|---|---|---|---|
+| Input 1 | yes | estimate | yes |
+| Input 2 | yes | estimate | yes |
+| Total | yes | the inverter's own counter | |
 
 Add either *Total energy* or *Input 1* and *Input 2 energy* to the Energy dashboard, not
 both.
