@@ -30,9 +30,9 @@ from .const import (
     DOMAIN,
     MIN_SCAN_INTERVAL_S,
     SERVICE_TYPE,
-    SETUP_PAGE_URL,
     base_host_name,
     normalize_host_name,
+    setup_page_url,
 )
 from .discovery import async_resolve_address
 from .pairing import build_pairing_link, normalize_pairing_page
@@ -152,7 +152,7 @@ class Instant5GConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="manual",
             data_schema=vol.Schema({vol.Required(CONF_HOST): str}),
-            description_placeholders={"setup_page": SETUP_PAGE_URL},
+            description_placeholders={"setup_page": setup_page_url(self.hass.config.language)},
             errors=errors,
         )
 

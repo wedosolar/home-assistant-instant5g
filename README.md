@@ -4,7 +4,7 @@ Shows the production of a WeDoSolar **Instant 5G** micro-inverter in Home Assist
 over Thread. No cloud, no account.
 
 **It only works with the latest device firmware.** Get it at
-[wedosolar.com](https://wedosolar.com) and install it on the device first.
+[wedosolar.com](https://www.wedosolar.com/en/#update) and install it on the device first.
 
 > **Unofficial, at your own risk.** WeDoSolar no longer exists. This integration is a
 > self-help project for owners of existing devices: no warranty, no support. It only
@@ -88,7 +88,7 @@ morning the restarted device answers it and the values are back.
 
 ## Requirements
 
-- An Instant 5G with the **latest firmware** from [wedosolar.com](https://wedosolar.com),
+- An Instant 5G with the **latest firmware** from [wedosolar.com](https://www.wedosolar.com/en/#update),
   joined to your Thread network. Older firmware is not supported.
 - A **Thread border router** on your home network (for example Home Assistant Connect ZBT-1
   or SkyConnect with OpenThread Border Router, an Apple TV / HomePod, a Google Nest hub).
@@ -140,7 +140,7 @@ each one. Do this in daylight: the device must be on.
 If yours is not found (discovery does not work on every network): **Add integration** >
 *WeDoSolar Instant 5G* > *Add a device by name or address*, and enter its network name
 (`wds-…`) or its IPv6 address. You find both on the device's setup page: open
-[wedosolar.com](https://wedosolar.com) and connect to the device over Bluetooth.
+[wedosolar.com](https://www.wedosolar.com/en/#update) and connect to the device over Bluetooth.
 
 **Options** (on the integration's page): the poll interval. It applies when push is not available (see "How updates arrive"). Each request costs the
 device a little radio traffic, and its flash memory a tiny bit of wear, so shorter is not
@@ -178,7 +178,7 @@ Thread). It does not change anything on the device by itself.
 - **Input power looks ten times too high or too low**: see "Input power: unconfirmed scale".
 - **Push does not work** (values change only at the poll interval; diagnostics show
   `"subscribed": false`): the reports are UDP messages from the device to Home
-  Assistant, and they need the latest firmware from [wedosolar.com](https://wedosolar.com). A firewall on the Home Assistant host, or a container without host networking,
+  Assistant, and they need the latest firmware from [wedosolar.com](https://www.wedosolar.com/en/#update). A firewall on the Home Assistant host, or a container without host networking,
   can drop them. Polling keeps working either way.
 - **Diagnostics**: the integration's page > the three dots > *Download diagnostics*. It
   contains the last answer of the device and the push state (subscribed, age of the last

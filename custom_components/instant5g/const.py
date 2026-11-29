@@ -12,7 +12,14 @@ MODEL: Final = "Instant 5G"
 SERVICE_TYPE: Final = "_mbap._tcp.local."
 
 # The device's setup page (Bluetooth) shows its network name and IPv6 address.
-SETUP_PAGE_URL: Final = "https://wedosolar.com"
+SETUP_PAGE_URL: Final = "https://www.wedosolar.com/en/#update"
+SETUP_PAGE_URL_DE: Final = "https://www.wedosolar.com/#update"
+
+
+def setup_page_url(language: str | None) -> str:
+    """The device's setup page in the user's language (German or English)."""
+    return SETUP_PAGE_URL_DE if (language or "").lower().startswith("de") else SETUP_PAGE_URL
+
 
 CONF_HOST_NAME: Final = "host_name"
 CONF_ADDRESS: Final = "address"

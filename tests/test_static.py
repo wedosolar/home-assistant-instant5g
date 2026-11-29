@@ -112,7 +112,14 @@ def test_every_enum_option_is_translated() -> None:
 def test_setup_page_link() -> None:
     from custom_components.instant5g.const import SETUP_PAGE_URL
 
-    assert SETUP_PAGE_URL == "https://wedosolar.com"
+    assert SETUP_PAGE_URL == "https://www.wedosolar.com/en/#update"
+    from custom_components.instant5g.const import SETUP_PAGE_URL_DE, setup_page_url
+
+    assert SETUP_PAGE_URL_DE == "https://www.wedosolar.com/#update"
+    assert setup_page_url("de") == SETUP_PAGE_URL_DE
+    assert setup_page_url("de-AT") == SETUP_PAGE_URL_DE
+    assert setup_page_url("en") == SETUP_PAGE_URL
+    assert setup_page_url(None) == SETUP_PAGE_URL
     for lang in ("en", "de"):
         strings = _load(PKG / "translations" / f"{lang}.json")["config"]
         for text in (
