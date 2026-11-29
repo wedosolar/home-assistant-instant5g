@@ -11,10 +11,14 @@ from homeassistant.const import STATE_UNAVAILABLE, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_capture_events,
+    async_fire_time_changed,
+)
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.instant5g.const import DOMAIN
+from custom_components.instant5g.const import DOMAIN, EVENT_FAULT
 
 from .const import DAY_STATUS, HOST_NAME, STALE_STATUS, STATUS_URL, status
 
@@ -81,6 +85,18 @@ async def test_problem_sensor(
     assert state.attributes["fault_codes"] == []
     assert hass.states.get(f"{P}_fault").state == "OK"
 
+    events = async_capture_events(hass, EVENT_FAULT)
+    await _poll(hass, aioclient_mock, freezer, status(fault=(1 << 5) | (1 << 2)))
+    assert [e.data["fault"] for e in events] == ["F02, F05 Grid-tied AC overcurrent"]
+    assert events[0].data["entity_id"] == f"{B}_inverter_fault"
+    await _poll(hass, aioclient_mock, freezer, status(fault=(1 << 5) | (1 << 2)))
+    assert len(events) == 1  # once per change
+    await _poll(hass, aioclient_mock, freezer, TimeoutError())
+    assert len(events) == 1  # night is not "cleared"
+    await _poll(hass, aioclient_mock, freezer, status(fault=(1 << 5) | (1 << 2)))
+    assert len(events) == 1
+    await _poll(hass, aioclient_mock, freezer, status(fault=0))
+    assert events[-1].data["fault"] is None and len(events) == 2
     await _poll(hass, aioclient_mock, freezer, status(fault=(1 << 5) | (1 << 2)))
     state = hass.states.get(f"{B}_inverter_fault")
     assert state.state == "on"
@@ -177,3 +193,24 @@ async def _poll(
     freezer.tick(timedelta(seconds=31))
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
+
+
+async def test_logbook_says_which_fault(hass: HomeAssistant) -> None:
+    from homeassistant.core import Event
+
+    from custom_components.instant5g.logbook import async_describe_events
+
+    described = {}
+    async_describe_events(hass, lambda domain, event, fn: described.update({event: fn}))
+    entry = described[EVENT_FAULT](
+        Event(
+            EVENT_FAULT,
+            {"entity_id": "binary_sensor.x", "name": "n", "fault": "F09 PV2 overvoltage"},
+        )
+    )
+    assert entry == {
+        "name": "n",
+        "message": "reported F09 PV2 overvoltage",
+        "entity_id": "binary_sensor.x",
+    }
+    assert described[EVENT_FAULT](Event(EVENT_FAULT, {}))["message"] == "fault cleared"

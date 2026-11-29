@@ -58,3 +58,7 @@ def base_host_name(value: str) -> str | None:
     """The device's identity: its wds-… name without the SRP fallback suffix."""
     name = normalize_host_name(value)
     return name[:BASE_NAME_LEN] if name is not None else None
+
+
+# Fired when the inverter's faults change; logbook.py puts it into words.
+EVENT_FAULT = "instant5g_fault"

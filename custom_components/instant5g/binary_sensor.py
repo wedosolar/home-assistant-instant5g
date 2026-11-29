@@ -8,10 +8,11 @@ from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import Instant5GConfigEntry
+from .const import EVENT_FAULT
 from .coordinator import Instant5GCoordinator
 from .entity import Instant5GEntity
 from .models import fault_codes
@@ -35,6 +36,33 @@ class Instant5GFaultSensor(Instant5GEntity, BinarySensorEntity):
     def __init__(self, coordinator: Instant5GCoordinator) -> None:
         """Fault sensor of the coordinator's device."""
         super().__init__(coordinator, "inverter_fault")
+        self._last_fault: str | None = self._fault_text()
+
+    def _fault_text(self) -> str | None:
+        """The active faults in words; None without a fault or without fresh values."""
+        if not self.available or self.status is None:
+            return None
+        text = self.status.fault_text
+        return None if text in (None, "OK") else text
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Say which fault it is in the activity log, once per change."""
+        text = self._fault_text()
+        # Going unavailable (night) is not "cleared": only a fresh fault-free status is.
+        fresh = self.available and self.status is not None
+        if text != self._last_fault and (text is not None or fresh):
+            self.hass.bus.async_fire(
+                EVENT_FAULT,
+                {
+                    "entity_id": self.entity_id,
+                    "name": self.coordinator.client.host_name,
+                    "fault": text,
+                },
+            )
+        if text is not None or fresh:
+            self._last_fault = text
+        super()._handle_coordinator_update()
 
     @property
     def is_on(self) -> bool | None:

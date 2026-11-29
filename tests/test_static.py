@@ -64,7 +64,7 @@ def test_manifest() -> None:
     assert manifest["iot_class"] == "local_push"
     assert manifest["integration_type"] == "device"
     assert manifest["config_flow"] is True
-    assert manifest["version"] == "0.2.1"
+    assert manifest["version"] == "0.2.2"
     assert manifest["codeowners"] == ["@wedosolar"]
     assert manifest["documentation"] == "https://github.com/wedosolar/home-assistant-instant5g"
     assert manifest["issue_tracker"].startswith(manifest["documentation"])
